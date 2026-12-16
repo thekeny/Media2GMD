@@ -1,4 +1,4 @@
-"""Adaptive axis-aligned rectangle approximation, no compiler or external executable."""
+"""Approximate each image with axis-aligned rectangles."""
 
 import heapq
 
@@ -7,7 +7,7 @@ from PIL import Image
 
 
 def partition(img, limit, tolerance, bg):
-    """Split high-error regions first. Each candidate cut minimizes the combined squared error."""
+    """Split high-error regions first to reduce the combined squared error."""
     h, w, _ = img.shape
     a = img.astype(np.float64)
     data = np.concatenate((a, (a * a).sum(2, keepdims=True)), 2)
@@ -33,7 +33,6 @@ def partition(img, limit, tolerance, bg):
 
     def cut(boxes):
         x, y, u, v = boxes.T
-        (u - x) * (v - y)
         whole = (sat[v, u] + sat[y, x] - sat[v, x] - sat[y, u])[:, :3]
         best = np.full(len(x), -1.0)
         pivot = np.zeros(len(x), int)
@@ -60,7 +59,9 @@ def partition(img, limit, tolerance, bg):
                 )
             frac = steps / size[:, None]
             diff = left[:, :, :3] - frac[:, :, None] * whole[:, None]
-            gain = np.sum(diff * diff, axis=2) / np.maximum(frac * (1 - frac), 1e-10)
+            gain = np.sum(diff * diff, axis=2) / np.maximum(
+                frac * (1 - frac), 1e-10
+            )
             gain[~valid] = -2.0
             idx = gain.argmax(1)
             score = gain[np.arange(len(x)), idx]
@@ -76,7 +77,9 @@ def partition(img, limit, tolerance, bg):
     add(np.array([[0, 0, w, h]]))
     while todo and len(fixed) + len(todo) < limit:
         n = min(
-            len(todo), limit - len(fixed) - len(todo), max(1, min(128, len(todo) // 3))
+            len(todo),
+            limit - len(fixed) - len(todo),
+            max(1, min(128, len(todo) // 3)),
         )
         add(cut(np.array([heapq.heappop(todo)[1:5] for _ in range(n)])))
     fixed.extend(
@@ -92,7 +95,9 @@ def merge(rect, axis):
         return rect
     other = 1 - axis
     a = rect[
-        np.lexsort((rect[:, axis], rect[:, other], rect[:, other + 2], rect[:, 4]))
+        np.lexsort(
+            (rect[:, axis], rect[:, other], rect[:, other + 2], rect[:, 4])
+        )
     ]
     boundary = a[1:, axis] != a[:-1, axis] + a[:-1, axis + 2]
     for k in (other, other + 2, 4):
@@ -104,17 +109,19 @@ def merge(rect, axis):
 
 
 def quantize(groups, colors, bg):
-    """Train one palette across poses so an unchanged RGB value keeps the same GD channel."""
+    """Share a palette so an RGB value keeps its GD channel across frames."""
     n = sum(map(len, groups))
     if not n:
         return [], [[] for _ in groups]
     rgb = np.array([r[4:] for g in groups for r in g], dtype=np.uint8)
-    # Pad the final row minimally. Pillow's P image has one byte per palette index.
+    # Pad the final row. Pillow's P image has one byte per palette index.
     width = min(n, 1024)
     padded = np.pad(rgb, ((0, (-n) % width), (0, 0)), mode="edge")
     im = Image.fromarray(padded.reshape(-1, width, 3))
     reduced = im.quantize(
-        colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE
+        colors=colors,
+        method=Image.Quantize.MEDIANCUT,
+        dither=Image.Dither.NONE,
     )
     pal = np.asarray(reduced.getpalette(), int).reshape(-1, 3)
     idx = np.asarray(reduced).ravel()[:n]

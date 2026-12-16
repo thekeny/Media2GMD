@@ -1,4 +1,4 @@
-"""Geometry Dash 2.2 local level (GDShare .gmd). Timings are expressed in seconds."""
+"""Serialize local Geometry Dash 2.2 levels with timings in seconds."""
 
 import gzip
 from base64 import urlsafe_b64decode, urlsafe_b64encode
@@ -42,7 +42,12 @@ def controls(cfg, n, delays):
         emit(1049, x, y, {**opts, 51: 11 + i})
         emit(1049, x + 40, y, {**opts, 51: 11 + next_i, 56: 1})
         if cfg.loop or next_i < n - 1:
-            emit(1268, x + 80, y, {**opts, 51: 1001 + next_i, 63: fmt(delays[next_i])})
+            emit(
+                1268,
+                x + 80,
+                y,
+                {**opts, 51: 1001 + next_i, 63: fmt(delays[next_i])},
+            )
     return out
 
 
@@ -79,11 +84,14 @@ def serialize(cfg, title, bg, palette, rects, shape, delays):
             xx = fmt(cx + (2 * x + r - w) * 15 * s)
             yy = fmt(cy - (2 * y + b - h) * 15 * s)
             objs.append(
-                f"1,211,2,{xx},3,{yy},20,{1 + i % 99},21,{cc + 1},24,-3,25,1,57,{11 + i}.900,"
-                f"64,1,67,1,96,1,128,{fmt(s * r + 0.001)},129,{fmt(s * b + 0.001)}"
+                f"1,211,2,{xx},3,{yy},20,{1 + i % 99},21,{cc + 1},"
+                f"24,-3,25,1,57,{11 + i}.900,64,1,67,1,96,1,"
+                f"128,{fmt(s * r + 0.001)},129,{fmt(s * b + 0.001)}"
             )
     if len(objs) > cfg.objects:
-        raise RuntimeError(f"Лимит объектов превышен — {len(objs)} / {cfg.objects}.")
+        raise RuntimeError(
+            f"Лимит объектов превышен — {len(objs)} / {cfg.objects}."
+        )
     raw = (header + ";" + ";".join(objs) + ";").encode()
     pl = ET.Element("plist", version="1.0", gjver="2.0")
     d = ET.SubElement(pl, "dict")
@@ -91,7 +99,12 @@ def serialize(cfg, title, bg, palette, rects, shape, delays):
         ("CEK", 4),
         (23, 5),
         (2, title),
-        (4, urlsafe_b64encode(gzip.compress(raw, mtime=0, compresslevel=5)).decode()),
+        (
+            4,
+            urlsafe_b64encode(
+                gzip.compress(raw, mtime=0, compresslevel=5)
+            ).decode(),
+        ),
         (13, True),
         (21, 2),
         (16, 1),
@@ -109,12 +122,16 @@ def serialize(cfg, title, bg, palette, rects, shape, delays):
         if v is True:
             ET.SubElement(d, "t")
         else:
-            ET.SubElement(d, {str: "s", int: "i", float: "r"}[type(v)]).text = str(v)
-    return b'<?xml version="1.0"?>' + ET.tostring(pl, encoding="utf-8"), len(objs)
+            ET.SubElement(
+                d, {str: "s", int: "i", float: "r"}[type(v)]
+            ).text = str(v)
+    return b'<?xml version="1.0"?>' + ET.tostring(pl, encoding="utf-8"), len(
+        objs
+    )
 
 
 def verify(data):
-    """Check the XML envelope, compressed data, mode and declared object count."""
+    """Check the XML, compressed data, mode and declared object count."""
     root = ET.fromstring(data).find("dict")
     tags = {k.text: v.text for k, v in zip(root[::2], root[1::2])}
     raw = gzip.decompress(urlsafe_b64decode(tags["k4"])).decode().strip(";")

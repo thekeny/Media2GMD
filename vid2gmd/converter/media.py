@@ -1,4 +1,4 @@
-"""Decode consecutive timed frames, preserving animation delays and VFR timestamps."""
+"""Decode frames while preserving animation delays and VFR timestamps."""
 
 import math
 from dataclasses import dataclass
@@ -45,7 +45,9 @@ def _video(path, start, stop):
         if start > 1 and stream.start_time is not None:
             try:
                 src.seek(
-                    int((zero + start) / stream.time_base), stream=stream, backward=True
+                    int((zero + start) / stream.time_base),
+                    stream=stream,
+                    backward=True,
                 )
             except (av.error.FFmpegError, ValueError):
                 src.seek(0)
@@ -57,7 +59,11 @@ def _video(path, start, stop):
                 if f.time is not None
                 else (t + step if prev else 0)
             )
-            if prev is None and stream.start_time is None and f.time is not None:
+            if (
+                prev is None
+                and stream.start_time is None
+                and f.time is not None
+            ):
                 zero, ts = float(f.time), 0.0
             if prev is not None and ts > t and ts > start:
                 yield t, ts, prev
@@ -98,7 +104,9 @@ def _scale(frame, bounds, matte):
         w, h = max(1, round(w * s)), max(1, round(h * s))
         alpha = any(c.is_alpha for c in frame.format.components)
         img = Image.fromarray(
-            frame.to_ndarray(width=w, height=h, format="rgba" if alpha else "rgb24")
+            frame.to_ndarray(
+                width=w, height=h, format="rgba" if alpha else "rgb24"
+            )
         )
         if rot:
             img = img.rotate(rot, expand=True)
@@ -113,7 +121,7 @@ def _scale(frame, bounds, matte):
 
 
 def parts(path, cfg, matte, cancel, progress):
-    """Bound memory by compacting time buckets online, even for streams of unknown length."""
+    """Compact time buckets as frames arrive to bound memory use."""
     stop = cfg.start + cfg.duration if cfg.duration else math.inf
     is_image = Path(path).suffix.lower() in IMAGE_EXTENSIONS
     bounds = tuple(
@@ -145,13 +153,16 @@ def parts(path, cfg, matte, cancel, progress):
                 continue
             while b - a > 1e-8:
                 end = min(b, part_start + span)
-                # Select at most one sample from an input frame. Never invent duplicate frames.
+                # Sample at most once per input frame to avoid duplicates.
                 take = not step or next_sample < end - 1e-8 or not batch
                 if take:
                     at = max(a, next_sample) if step else a
                     if step:
                         next_sample += (
-                            max(1, math.ceil((end - next_sample - 1e-8) / step)) * step
+                            max(
+                                1, math.ceil((end - next_sample - 1e-8) / step)
+                            )
+                            * step
                         )
                     if count % stride == 0:
                         rgb = _scale(frame, bounds, matte)
@@ -188,7 +199,7 @@ def pair_down(batch):
 
 
 def compact(batch, cap):
-    # Coalesce consecutive identical poses before applying the final frame limit.
+    # Coalesce consecutive identical poses before applying the frame limit.
     merged = []
     for f in batch:
         if merged and np.array_equal(f.rgb, merged[-1].rgb):
@@ -200,5 +211,7 @@ def compact(batch, cap):
     out = []
     for i in range(cap):
         lo, hi = i * len(merged) // cap, (i + 1) * len(merged) // cap
-        out.append(Frame(merged[lo].rgb, sum(f.seconds for f in merged[lo:hi])))
+        out.append(
+            Frame(merged[lo].rgb, sum(f.seconds for f in merged[lo:hi]))
+        )
     return out

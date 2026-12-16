@@ -1,0 +1,132 @@
+"""Run the conversion pipeline and collect per-level results."""
+
+import re
+import time
+from dataclasses import asdict
+from functools import partial
+from pathlib import Path
+
+from vid2gmd import APP_NAME
+
+from .art import partition, quantize
+from .level import controls, serialize, verify
+from .media import SUPPORTED_EXTENSIONS, parts
+from .output import animation, write_files
+
+
+def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
+    src = Path(source).expanduser().resolve()
+    dst = Path(output).expanduser().resolve().with_suffix(".gmd")
+    bg = cfg.validate()
+    if not src.is_file():
+        raise FileNotFoundError(f"Не найден исходный файл — {src}")
+    if src.suffix.lower() not in SUPPORTED_EXTENSIONS:
+        raise ValueError(
+            "Выберите изображение, анимацию (GIF, WebP, APNG) или видео."
+        )
+    reports = []
+    t0 = time.perf_counter()
+    offset = cfg.start
+    progress("Чтение файла…")
+    for index, (batch, sampled) in enumerate(
+        parts(src, cfg, bg, cancel, progress), 1
+    ):
+        cancel()
+        tail = f"_{index:03d}" if cfg.split else ""
+        target = dst.with_name(dst.stem + tail + ".gmd")
+        if (
+            src
+            in (
+                target,
+                target.with_suffix(".json"),
+                target.with_suffix(".gif"),
+            )
+            and cfg.preview
+        ):
+            raise ValueError(
+                "Предпросмотр совпадает с исходником. "
+                "Укажите другое имя результата."
+            )
+        n = len(batch)
+        raw_duration = sum(f.seconds for f in batch)
+        # Spread rounding errors across frames at GD's 0.1 ms resolution.
+        delays = []
+        total, done = 0.0, 0
+        for f in batch:
+            total += f.seconds
+            dt = max(1, round(total * 10000) - done)
+            delays.append(dt / 10000)
+            done += dt
+        reserve = len(controls(cfg, n, delays))
+        available = cfg.objects - reserve
+        if available < n:
+            raise ValueError(
+                "Увеличьте лимит объектов или уменьшите число кадров."
+            )
+        groups = []
+        for i, f in enumerate(batch):
+            cancel()
+            progress(f"Часть {index} · кадр {i + 1} из {n}")
+            limit = min(cfg.per_frame, available // (n - i))
+            g = partition(f.rgb, limit, cfg.tolerance, bg)
+            groups.append(g)
+            available -= len(g)
+        palette, rects = quantize(groups, cfg.colors, bg)
+        shape = batch[0].rgb.shape
+        if any(f.rgb.shape != shape for f in batch):
+            raise ValueError(
+                "Размер кадра меняется внутри фрагмента. "
+                "Разделите его по смене разрешения."
+            )
+        title = (
+            re.sub("[^a-zA-Z0-9 _-]", "", cfg.title or dst.stem).strip()
+            or APP_NAME
+        )
+        title = title[: 20 - len(tail)] + tail
+        blob, count = serialize(cfg, title, bg, palette, rects, shape, delays)
+        verify(blob)
+        cancel()
+        report = {
+            "file": str(target),
+            "source": src.name,
+            "start_s": round(offset, 5),
+            "duration_s": round(raw_duration, 5),
+            "samples": sampled,
+            "frames": n,
+            "delays_s": delays,
+            "objects": count,
+            "controls": reserve,
+            "art_per_frame": list(map(len, rects)),
+            "colors": len(palette),
+            "grid": [shape[1], shape[0]],
+            "bytes": len(blob),
+            "settings": asdict(cfg),
+        }
+        progress("Сохранение уровня и отчёта…")
+
+        preview = partial(
+            animation,
+            rects,
+            palette,
+            (shape[1], shape[0]),
+            delays,
+            bg,
+            cfg.loop,
+        )
+
+        write_files(
+            target,
+            blob,
+            report,
+            preview if cfg.preview else None,
+            cfg.overwrite,
+        )
+        report["elapsed"] = round(time.perf_counter() - t0, 3)
+        reports.append(report)
+        offset += raw_duration
+        t0 = time.perf_counter()
+    if not reports:
+        raise ValueError(
+            "Нет кадров в выбранном диапазоне. Проверьте начало фрагмента."
+        )
+    return reports

@@ -1,10 +1,9 @@
 """Russian desktop frontend. No browser, server, or external upload."""
 
 import sys
-import threading
 from pathlib import Path
 
-from PyQt6.QtCore import QBuffer, QIODevice, Qt, QThread, QUrl, pyqtSignal
+from PyQt6.QtCore import QBuffer, QIODevice, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices, QImage, QMovie, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
@@ -25,8 +24,16 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from media import IMAGE_EXTENSIONS, SUPPORTED_EXTENSIONS, VIDEO_EXTENSIONS, parts
-from media2gmd import APP_NAME, Settings, convert
+from vid2gmd import APP_NAME
+from vid2gmd.converter.media import (
+    IMAGE_EXTENSIONS,
+    SUPPORTED_EXTENSIONS,
+    VIDEO_EXTENSIONS,
+    parts,
+)
+from vid2gmd.converter.settings import Settings
+
+from .worker import Job
 
 
 def file_filter(label, extensions):
@@ -43,53 +50,7 @@ SOURCE_FILTER = ";;".join(
     ]
 )
 
-STYLE = """
-QWidget{background:#10141d;color:#eef3fa;font:10pt 'Segoe UI';}
-QLabel{background:transparent;}
-QLabel#logo{font:700 21pt 'Segoe UI';color:#62e1ca;}
-QLabel#muted{color:#a7b3c9;}
-QLabel#panel{background:#090c12;color:#afbdd3;border:1px solid #2c3748;border-radius:10px;}
-QLabel#result{color:#70e1ce;font-weight:600;}
-QPushButton,QLineEdit,QSpinBox,QDoubleSpinBox{background:#1b2230;border:1px solid #354057;border-radius:6px;min-height:26px;padding:3px 9px;}
-QPushButton{background:#252f42;font-weight:600;min-height:28px;}
-QPushButton:hover{background:#344359;}
-QPushButton#primary{background:#5cdcc3;color:#0c2222;border:none;padding:7px 22px;font:700 11pt 'Segoe UI';}
-QPushButton#primary:hover{background:#7bebd5;}
-QPushButton:disabled,QPushButton#primary:disabled{background:#1c2330;color:#77869d;}
-QLineEdit:focus,QSpinBox:focus,QDoubleSpinBox:focus{border:1px solid #5cdcc3;}
-QTabWidget::pane{border:1px solid #30394b;border-radius:7px;}
-QTabBar::tab{padding:9px 13px;color:#a7b3c9;border-bottom:2px solid transparent;}
-QTabBar::tab:selected{color:#62e1ca;border-color:#62e1ca;}
-QProgressBar{border:0px;background:#283044;border-radius:2px;max-height:4px;}
-QProgressBar::chunk{background:#62e1ca;border-radius:2px;}
-QCheckBox{spacing:8px;}
-QSpinBox::up-button,QDoubleSpinBox::up-button,QSpinBox::down-button,QDoubleSpinBox::down-button{background:#465874;border:1px solid #293549;width:18px;border-radius:3px;}
-QSpinBox::up-button:hover,QDoubleSpinBox::up-button:hover,QSpinBox::down-button:hover,QDoubleSpinBox::down-button:hover{background:#6282a9;}
-QToolTip{background:#242d3d;color:#f1f5fa;border:1px solid #53688a;}
-"""
-
-
-class Job(QThread):
-    message = pyqtSignal(str)
-    success = pyqtSignal(list)
-    failed = pyqtSignal(str)
-
-    def __init__(self, args):
-        super().__init__()
-        self.args = args
-        self.stop = threading.Event()
-
-    def run(self):
-        def check():
-            if self.stop.is_set():
-                raise InterruptedError("Остановлено. Уже записанные части сохранены.")
-
-        try:
-            self.success.emit(
-                convert(*self.args, progress=self.message.emit, cancel=check)
-            )
-        except Exception as e:  # noqa: BLE001 - return worker errors to the GUI thread
-            self.failed.emit(str(e) or type(e).__name__)
+STYLE = Path(__file__).with_name("style.qss").read_text(encoding="utf-8")
 
 
 class Window(QWidget):
@@ -164,7 +125,8 @@ class Window(QWidget):
             "Резерв на кадр",
             1,
             65536,
-            "Больший резерв даёт меньше кадров и больше деталей. Это ориентир для подбора числа кадров.",
+            "Больший резерв даёт меньше кадров и больше деталей. "
+            "Это ориентир для подбора числа кадров.",
         )
         self.number(
             "resolution",
@@ -192,7 +154,9 @@ class Window(QWidget):
             2,
             "Авто",
         )
-        self.number("start", "Начало, с", 0, 86400, "С какой секунды начать", 3)
+        self.number(
+            "start", "Начало, с", 0, 86400, "С какой секунды начать", 3
+        )
         self.number(
             "duration",
             "Длительность, с",
@@ -215,10 +179,20 @@ class Window(QWidget):
         self.check("loop", "Зациклить воспроизведение")
         self.tab("Сцена")
         self.number(
-            "width", "Ширина, клеток", 0.5, 16, "Картинка вписывается без растяжения", 2
+            "width",
+            "Ширина, клеток",
+            0.5,
+            16,
+            "Картинка вписывается без растяжения",
+            2,
         )
         self.number(
-            "height", "Высота, клеток", 0.5, 9, "Картинка вписывается без растяжения", 2
+            "height",
+            "Высота, клеток",
+            0.5,
+            9,
+            "Картинка вписывается без растяжения",
+            2,
         )
         self.number(
             "bottom",
@@ -238,7 +212,8 @@ class Window(QWidget):
         self.caption = QLabel("ПРЕДПРОСМОТР", objectName="muted")
         right.addWidget(self.caption)
         self.picture = QLabel(
-            "Перетащите файл в окно\n\nPNG, JPG, BMP, GIF, WebP, APNG\nMP4, MOV, WebM и другие видео",
+            "Перетащите файл в окно\n\n"
+            "PNG, JPG, BMP, GIF, WebP, APNG\nMP4, MOV, WebM и другие видео",
             objectName="panel",
         )
         self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -248,7 +223,8 @@ class Window(QWidget):
         )
         right.addWidget(self.picture, 1)
         self.info = QLabel(
-            "Рядом с уровнем появится отчёт JSON.\nЗвук в уровень не переносится.",
+            "Рядом с уровнем появится отчёт JSON.\n"
+            "Звук в уровень не переносится.",
             objectName="muted",
         )
         self.info.setWordWrap(True)
@@ -267,7 +243,9 @@ class Window(QWidget):
         self.open_btn = QPushButton("Папка результата")
         self.open_btn.setEnabled(False)
         self.open_btn.clicked.connect(
-            lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.folder)))
+            lambda: QDesktopServices.openUrl(
+                QUrl.fromLocalFile(str(self.folder))
+            )
         )
         action.addWidget(self.open_btn)
         self.run_btn = QPushButton("Создать .gmd", objectName="primary")
@@ -378,7 +356,8 @@ class Window(QWidget):
             ).copy()
             self.picture.setPixmap(QPixmap.fromImage(qimage))
             self.info.setText(
-                f"{p.name[:42]}  ·  {p.stat().st_size / 1048576:.2f} МБ\nПропорции кадра сохранятся."
+                f"{p.name[:42]}  ·  {p.stat().st_size / 1048576:.2f} МБ\n"
+                "Пропорции кадра сохранятся."
             )
         except (
             OSError,
@@ -465,19 +444,22 @@ class Window(QWidget):
         self.folder = Path(r["file"]).parent
         self.open_btn.setEnabled(True)
         self.status.setText(
-            f"Готово  ·  файлов GMD — {len(reports)}  ·  {sum(i['duration_s'] for i in reports):.3f} с"
+            f"Готово  ·  файлов GMD — {len(reports)}  ·  "
+            f"{sum(i['duration_s'] for i in reports):.3f} с"
         )
         self.info.setText(
-            f"{Path(r['file']).name[:35]}\n{r['objects']:,} объектов  ·  {r['frames']} из {r['samples']} кадров  ·  {r['bytes'] / 1024:.1f} КБ".replace(
-                ",", " "
-            )
+            f"{Path(r['file']).name[:35]}\n"
+            f"{r['objects']:,} объектов  ·  {r['frames']} из {r['samples']} "
+            f"кадров  ·  {r['bytes'] / 1024:.1f} КБ".replace(",", " ")
         )
         if r["settings"]["preview"]:
             self.caption.setText(
                 "РЕЗУЛЬТАТ  /  ЧАСТЬ 1" if len(reports) > 1 else "РЕЗУЛЬТАТ"
             )
             self.movie_buffer = QBuffer()
-            self.movie_buffer.setData(Path(r["file"]).with_suffix(".gif").read_bytes())
+            self.movie_buffer.setData(
+                Path(r["file"]).with_suffix(".gif").read_bytes()
+            )
             self.movie_buffer.open(QIODevice.OpenModeFlag.ReadOnly)
             self.movie = QMovie(self.movie_buffer, b"gif")
             self.movie.jumpToFrame(0)
@@ -507,8 +489,4 @@ def launch():
     app.setStyleSheet(STYLE)
     win = Window()
     win.show()
-    sys.exit(app.exec())
-
-
-if __name__ == "__main__":
-    launch()
+    return app.exec()
