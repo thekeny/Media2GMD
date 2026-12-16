@@ -9,36 +9,37 @@ from src.converter.settings import Settings
 def cli():
     p = argparse.ArgumentParser(
         description=(
-            f"{APP_NAME} — изображения, анимации и видео "
-            "в уровни Geometry Dash 2.2"
+            f"{APP_NAME} converts images, animations, and videos "
+            "into Geometry Dash 2.2 levels"
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    p.add_argument("source", help="Изображение, GIF, WebP, APNG или видео")
-    p.add_argument("-o", "--output", help="Путь к .gmd")
+    p.add_argument("source", help="Image, GIF, WebP, APNG, or video")
+    p.add_argument("-o", "--output", help="Path to the output .gmd file")
     defaults = Settings()
     for name, kind, desc in [
-        ("objects", int, "Все объекты, включая триггеры"),
-        ("per_frame", int, "Потолок деталей каждого кадра"),
-        ("min_detail", int, "Резерв объектов для подбора числа кадров"),
-        ("resolution", int, "Сетка по длинной стороне"),
-        ("colors", int, "Размер общей палитры"),
-        ("tolerance", float, "Порог упрощения однотонных участков"),
+        ("objects", int, "Total object limit, including triggers"),
+        ("per_frame", int, "Maximum rectangles per frame"),
+        ("min_detail", int, "Object reserve per frame for frame selection"),
+        ("resolution", int, "Grid size along the longer side"),
+        ("colors", int, "Size of the shared color palette"),
+        ("tolerance", float, "Threshold for merging similar colors"),
         (
             "fps",
             float,
-            "Частота выборки, 0 — исходная. "
-            "Авто — 10 для видео и исходная для GIF",
+            "Sampling rate in frames per second. 0 uses the source rate. "
+            "Omit to sample video at up to 10 fps and preserve "
+            "animation timings.",
         ),
-        ("start", float, "С какой секунды начать"),
-        ("duration", float, "Сколько секунд взять, 0 до конца"),
-        ("split", float, "Секунд на отдельный уровень, 0 без разделения"),
-        ("max_frames", int, "До 500 кадров в файле"),
-        ("width", float, "Ширина в клетках"),
-        ("height", float, "Высота в клетках"),
-        ("bottom", float, "Нижний отступ"),
-        ("background", str, "Цвет фона в HEX"),
-        ("title", str, "Имя уровня в GD"),
+        ("start", float, "Start time in seconds"),
+        ("duration", float, "Duration in seconds. Use 0 for the rest."),
+        ("split", float, "Seconds per level. Use 0 for a single level."),
+        ("max_frames", int, "Maximum frames per level, up to 500"),
+        ("width", float, "Width in blocks"),
+        ("height", float, "Height in blocks"),
+        ("bottom", float, "Bottom margin in blocks"),
+        ("background", str, "Background color in HEX"),
+        ("title", str, "Level name in Geometry Dash"),
     ]:
         p.add_argument(
             "--" + name.replace("_", "-"),
@@ -50,31 +51,31 @@ def cli():
         "--once",
         action="store_false",
         dest="loop",
-        help="Остановиться на последнем кадре",
+        help="Hold the final frame",
     )
     preview = p.add_mutually_exclusive_group()
     preview.add_argument(
         "--preview",
         action="store_true",
-        help="Сохранить GIF результата",
+        help="Save a GIF preview",
     )
     preview.add_argument(
         "--no-preview",
         action="store_false",
         dest="preview",
-        help="Не сохранять GIF (по умолчанию)",
+        help="Skip the GIF preview",
     )
     p.set_defaults(preview=defaults.preview)
     p.add_argument(
         "--report",
         action="store_true",
         dest="save_report",
-        help="Сохранить отчёт JSON рядом с уровнем",
+        help="Save a JSON report alongside the level",
     )
     p.add_argument(
         "--overwrite",
         action="store_true",
-        help="Заменить существующие результаты",
+        help="Replace existing output files",
     )
     args = vars(p.parse_args())
     source = Path(args.pop("source"))

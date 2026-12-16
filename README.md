@@ -7,8 +7,6 @@
 
 </div>
 
-**English** · [Русский](docs/ru.md) · [Español](docs/es.md)
-
 Media2GMD converts images, animations, and videos into local Geometry Dash 2.2 levels for import with GDShare. It processes files on your computer. The source audio track is omitted.
 
 - **Images** — PNG, JPG, JPEG, BMP, and WebP.
@@ -21,7 +19,7 @@ Levels contain colored rectangles and an Options trigger that hides the players.
 
 1. Double-click **Media2GMD.cmd**. Follow the Python setup below if dependencies are missing.
 2. Drag an image, animation, or video onto the file picker, or click it to browse.
-3. Use **RU / EN / ES** in the top-right corner to choose the interface language. The app remembers your choice. Adjust the object limit if needed. Other options are under **Advanced settings**.
+3. Adjust the object limit if needed. Other options are under **Advanced settings**.
 4. Click **Create .gmd**. By default, the result is saved beside the source with the `_GD` suffix. Click **Browse…** to choose a different location.
 5. Import the `.gmd` file with GDShare and press Play. Frames overlap in the editor and switch according to their triggers during playback.
 

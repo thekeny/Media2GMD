@@ -6,8 +6,6 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from src.i18n import translate
-
 
 def animation(rects, palette, size, delays, bg, loop, path):
     images = []
@@ -56,7 +54,7 @@ def _publish_new_files(staging, targets):
 
 
 def write_files(
-    path, blob, report, preview, overwrite, *, source, tr=translate,
+    path, blob, report, preview, overwrite, *, source, tr=str.format,
 ):
     suffixes = [path.suffix]
     if report is not None:
@@ -76,8 +74,8 @@ def write_files(
                 if target.resolve() == source:
                     raise ValueError(
                         tr(
-                            "Результат совпадает с исходником — {name}. "
-                            "Укажите другое имя результата.",
+                            "The output would replace the source file {name}. "
+                            "Choose a different output name.",
                             name=target.name,
                         )
                     )

@@ -18,6 +18,7 @@ class MediaPicker(QPushButton):
     def __init__(self):
         super().__init__(objectName="mediaPicker")
         self.setAcceptDrops(True)
+        self.setAccessibleName("Select a media file")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("dragging", False)
         self._movie = None
@@ -37,7 +38,10 @@ class MediaPicker(QPushButton):
         self.image.hide()
         content.addWidget(self.image)
 
-        self.caption = QLabel(objectName="mediaCaption")
+        self.caption = QLabel(
+            "Drop a file here\nor click to select one",
+            objectName="mediaCaption",
+        )
         self.caption.setTextFormat(Qt.TextFormat.PlainText)
         self.caption.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.caption.setAttribute(
@@ -45,13 +49,6 @@ class MediaPicker(QPushButton):
         )
         content.addWidget(self.caption)
         content.addStretch()
-
-    def retranslate(self, tr):
-        self.setAccessibleName(tr("Выбрать медиафайл"))
-        if not self._name:
-            self.caption.setText(
-                tr("Перетащите файл сюда\nили нажмите, чтобы выбрать")
-            )
 
     def _dropped_file(self, event):
         urls = event.mimeData().urls()

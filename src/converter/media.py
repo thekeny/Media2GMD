@@ -5,8 +5,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-from src.i18n import translate
-
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".apng")
 VIDEO_EXTENSIONS = (
     ".mp4",
@@ -37,7 +35,7 @@ def _video(path, start, stop, tr):
 
     with av.open(str(path)) as src:
         if not src.streams.video:
-            raise ValueError(tr("В файле нет видеодорожки."))
+            raise ValueError(tr("The file has no video track."))
         stream = src.streams.video[0]
         stream.thread_type = "AUTO"
         step = 1 / float(stream.average_rate or 25)
@@ -120,7 +118,7 @@ def _scale(frame, bounds, matte):
     return np.array(img, dtype=np.uint8)
 
 
-def parts(path, cfg, matte, cancel, progress, *, tr=translate):
+def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
     stop = cfg.start + cfg.duration if cfg.duration else math.inf
     is_image = Path(path).suffix.lower() in IMAGE_EXTENSIONS
     bounds = tuple(
@@ -149,7 +147,7 @@ def parts(path, cfg, matte, cancel, progress, *, tr=translate):
             if decoded % 50 == 0:
                 progress(
                     tr(
-                        "Чтение · {seconds:.1f} с",
+                        "Reading · {seconds:.1f} s",
                         seconds=max(0, t1 - cfg.start),
                     )
                 )

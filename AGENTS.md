@@ -23,7 +23,7 @@ processing. Dependencies are listed in `requirements.txt`.
   per line, and blank lines between distinct blocks of code.
 - Keep the converter independent of Qt. Use the shared values and ranges
   from `Settings` in the GUI, CLI, and frame processing.
-- Use short Russian labels in the GUI. Keep media selection, the output
+- Use short English labels in the GUI. Keep media selection, the output
   path, and the object limit in the main window. Put the remaining fields
   in Advanced Settings. Run conversions in a worker thread.
 - Write the JSON report only when `save_report` is enabled. Protect the

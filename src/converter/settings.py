@@ -2,8 +2,6 @@ import math
 import re
 from dataclasses import dataclass
 
-from src.i18n import translate
-
 SETTING_RANGES = {
     "objects": (60, 500000),
     "per_frame": (1, 65536),
@@ -45,7 +43,7 @@ class Settings:
     overwrite: bool = False
     save_report: bool = False
 
-    def validate(self, *, tr=translate):
+    def validate(self, *, tr=str.format):
         for key, (minimum, maximum) in SETTING_RANGES.items():
             value = getattr(self, key)
             if key == "fps" and value is None:
@@ -53,21 +51,23 @@ class Settings:
             if not minimum <= value <= maximum or not math.isfinite(value):
                 raise ValueError(
                     tr(
-                        "{key} — допустимо от {minimum} до {maximum}.",
+                        "{key} must be between {minimum} and {maximum}.",
                         key=key,
                         minimum=minimum,
                         maximum=maximum,
                     )
                 )
         if self.split and self.split < 0.1:
-            raise ValueError(tr("Длина части должна быть не меньше 0,1 с."))
+            raise ValueError(tr("Each part must be at least 0.1 s long."))
         if not re.fullmatch(r"#?[0-9a-fA-F]{6}", self.background):
-            raise ValueError(tr("Цвет фона задаётся как #000000."))
+            raise ValueError(
+                tr("Enter the background color in #000000 format.")
+            )
         if self.bottom + self.height > 9:
             raise ValueError(
                 tr(
-                    "Высота и нижний отступ вместе "
-                    "не должны превышать 9 клеток."
+                    "Height and bottom margin must add up "
+                    "to at most 9 blocks."
                 )
             )
         return tuple(bytes.fromhex(self.background.lstrip("#")))

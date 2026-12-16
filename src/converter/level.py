@@ -2,8 +2,6 @@ import gzip
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from xml.etree import ElementTree as ET
 
-from src.i18n import translate
-
 
 def fmt(value):
     return f"{value:.4f}".rstrip("0").rstrip(".") or "0"
@@ -13,10 +11,10 @@ def pack(d):
     return ",".join(str(v) for item in d.items() for v in item)
 
 
-def pairs(s, *, tr=translate):
+def pairs(s, *, tr=str.format):
     v = s.split(",")
     if len(v) % 2:
-        raise ValueError(tr("Непарные поля в строке GD."))
+        raise ValueError(tr("Unpaired fields in the GD data."))
     return dict(zip(v[::2], v[1::2]))
 
 
@@ -49,7 +47,7 @@ def controls(cfg, n, delays):
     return out
 
 
-def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=translate):
+def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
     channels = {
         1000: bg,
         1001: (0, 0, 0),
@@ -89,7 +87,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=translate):
     if len(objs) > cfg.objects:
         raise RuntimeError(
             tr(
-                "Лимит объектов превышен — {count} / {limit}.",
+                "Object limit exceeded: {count} / {limit}.",
                 count=len(objs),
                 limit=cfg.objects,
             )
@@ -132,7 +130,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=translate):
     )
 
 
-def verify(data, *, tr=translate):
+def verify(data, *, tr=str.format):
     root = ET.fromstring(data).find("dict")
     tags = {k.text: v.text for k, v in zip(root[::2], root[1::2])}
     raw = gzip.decompress(urlsafe_b64decode(tags["k4"])).decode().strip(";")
@@ -142,6 +140,6 @@ def verify(data, *, tr=translate):
         or pairs(header, tr=tr).get("kA22") != "1"
     ):
         raise ValueError(
-            tr("Ошибка проверки количества объектов или режима GD.")
+            tr("Could not verify the object count or GD mode.")
         )
     return tags, header, body

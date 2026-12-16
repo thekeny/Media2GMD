@@ -1,5 +1,3 @@
-from functools import partial
-
 from PyQt6.QtWidgets import (
     QCheckBox,
     QDialog,
@@ -35,9 +33,9 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.setModal(True)
         self.resize(490, 395)
+        self.setWindowTitle("Advanced settings")
         self.defaults = defaults
         self.fields = {}
-        self._texts = [(self.setWindowTitle, "Расширенные настройки")]
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
@@ -50,8 +48,7 @@ class SettingsDialog(QDialog):
 
         actions = QHBoxLayout()
         actions.addStretch()
-        done = QPushButton(objectName="primary")
-        self._texts.append((done.setText, "Готово"))
+        done = QPushButton("Done", objectName="primary")
         done.setDefault(True)
         done.clicked.connect(self.accept)
         actions.addWidget(done)
@@ -66,16 +63,14 @@ class SettingsDialog(QDialog):
         form.setFieldGrowthPolicy(
             QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
         )
-        index = self.tabs.addTab(panel, "")
-        self._texts.append((partial(self.tabs.setTabText, index), title))
+        self.tabs.addTab(panel, title)
         return form
 
     def _add_field(self, form, key, field, label):
         self.fields[key] = field
-        caption = QLabel()
+        caption = QLabel(label)
         caption.setBuddy(field)
         form.addRow(caption, field)
-        self._texts.append((caption.setText, label))
 
     def _number(
         self, form, key, label, *, decimals=0, special="", hint="",
@@ -85,13 +80,12 @@ class SettingsDialog(QDialog):
         )
         self._add_field(form, key, field, label)
         if special:
-            self._texts.append((field.setSpecialValueText, special))
+            field.setSpecialValueText(special)
         if hint:
-            self._texts.append((field.setToolTip, hint))
+            field.setToolTip(hint)
 
     def _check(self, form, key, label):
-        field = QCheckBox()
-        self._texts.append((field.setText, label))
+        field = QCheckBox(label)
         field.setChecked(getattr(self.defaults, key))
         self.fields[key] = field
         form.addRow(field)
@@ -99,64 +93,63 @@ class SettingsDialog(QDialog):
     def _text(self, form, key, label, placeholder=""):
         field = QLineEdit(getattr(self.defaults, key))
         self._add_field(form, key, field, label)
-        if placeholder:
-            self._texts.append((field.setPlaceholderText, placeholder))
+        field.setPlaceholderText(placeholder)
 
     def _quality_tab(self):
-        form = self._tab("Качество")
-        self._number(form, "per_frame", "Объектов на кадр")
+        form = self._tab("Quality")
+        self._number(form, "per_frame", "Objects per frame")
         self._number(
             form,
             "min_detail",
-            "Резерв объектов на кадр",
-            hint="Больший резерв даёт меньше кадров и больше деталей.",
+            "Object reserve per frame",
+            hint="A larger reserve means fewer frames with more detail.",
         )
-        self._number(form, "resolution", "Сетка по длинной стороне")
-        self._number(form, "colors", "Цветов в палитре")
+        self._number(form, "resolution", "Grid size on the long side")
+        self._number(form, "colors", "Palette colors")
         self._number(
             form,
             "tolerance",
-            "Упрощение цветов",
+            "Color simplification",
             decimals=1,
-            hint="Чем выше порог, тем больше близких оттенков объединяется.",
+            hint="A higher threshold merges more similar shades.",
         )
 
     def _timing_tab(self):
-        form = self._tab("Время")
+        form = self._tab("Timing")
         self._number(
             form,
             "fps",
-            "Частота, кадр/с",
+            "Frame rate (fps)",
             decimals=2,
-            special="Авто",
-            hint="0 — исходная частота. Авто для видео — до 10 кадр/с.",
+            special="Auto",
+            hint="0 uses the source rate. Auto samples video at up to 10 fps.",
         )
-        self._number(form, "start", "Начало, с", decimals=3)
+        self._number(form, "start", "Start (s)", decimals=3)
         self._number(
-            form, "duration", "Длительность, с", decimals=3, special="До конца"
+            form,
+            "duration",
+            "Duration (s)",
+            decimals=3,
+            special="Until the end",
         )
         self._number(
             form,
             "split",
-            "Длина части, с",
+            "Part length (s)",
             decimals=2,
-            special="Один уровень",
-            hint="Каждая часть станет отдельным уровнем.",
+            special="One level",
+            hint="Each part becomes a separate level.",
         )
-        self._number(form, "max_frames", "Кадров на уровень")
-        self._check(form, "loop", "Зациклить воспроизведение")
+        self._number(form, "max_frames", "Frames per level")
+        self._check(form, "loop", "Loop playback")
 
     def _scene_tab(self):
-        form = self._tab("Сцена")
-        self._number(form, "width", "Ширина, клеток", decimals=2)
-        self._number(form, "height", "Высота, клеток", decimals=2)
-        self._number(form, "bottom", "Отступ снизу, клеток", decimals=2)
-        self._text(form, "background", "Цвет фона (HEX)")
-        self._text(form, "title", "Название уровня", "Из имени файла")
-
-    def retranslate(self, tr):
-        for setter, message in self._texts:
-            setter(tr(message))
+        form = self._tab("Scene")
+        self._number(form, "width", "Width (blocks)", decimals=2)
+        self._number(form, "height", "Height (blocks)", decimals=2)
+        self._number(form, "bottom", "Bottom margin (blocks)", decimals=2)
+        self._text(form, "background", "Background color (HEX)")
+        self._text(form, "title", "Level name", "Use the file name")
 
     def values(self):
         values = {}

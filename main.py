@@ -17,7 +17,7 @@ def main():
     try:
         cli()
     except (OSError, RuntimeError, ValueError, ImportError) as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 0
 

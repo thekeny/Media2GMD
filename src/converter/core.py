@@ -5,7 +5,6 @@ from functools import partial
 from pathlib import Path
 
 from src import APP_NAME
-from src.i18n import translate
 
 from .art import partition, quantize
 from .level import controls, serialize, verify
@@ -15,7 +14,7 @@ from .output import animation, write_files
 
 def convert(
     source, output, cfg, progress=lambda _: None, cancel=lambda: None,
-    *, tr=translate,
+    *, tr=str.format,
 ):
     src = Path(source).expanduser().resolve()
     dst = Path(output).expanduser().with_suffix(".gmd")
@@ -23,16 +22,16 @@ def convert(
     bg = cfg.validate(tr=tr)
     if not src.is_file():
         raise FileNotFoundError(
-            tr("Не найден исходный файл — {path}", path=src)
+            tr("Source file not found: {path}", path=src)
         )
     if src.suffix.lower() not in SUPPORTED_EXTENSIONS:
         raise ValueError(
-            tr("Выберите изображение, анимацию (GIF, WebP, APNG) или видео.")
+            tr("Select an image, animation (GIF, WebP, APNG), or video.")
         )
     reports = []
     t0 = time.perf_counter()
     offset = cfg.start
-    progress(tr("Чтение файла…"))
+    progress(tr("Reading file…"))
     for index, (batch, sampled) in enumerate(
         parts(src, cfg, bg, cancel, progress, tr=tr), 1
     ):
@@ -52,14 +51,14 @@ def convert(
         available = cfg.objects - reserve
         if available < n:
             raise ValueError(
-                tr("Увеличьте лимит объектов или уменьшите число кадров.")
+                tr("Increase the object limit or reduce the number of frames.")
             )
         groups = []
         for i, f in enumerate(batch):
             cancel()
             progress(
                 tr(
-                    "Часть {part} · кадр {frame} из {total}",
+                    "Part {part} · frame {frame} of {total}",
                     part=index, frame=i + 1, total=n,
                 )
             )
@@ -72,8 +71,8 @@ def convert(
         if any(f.rgb.shape != shape for f in batch):
             raise ValueError(
                 tr(
-                    "Размер кадра меняется внутри фрагмента. "
-                    "Разделите его по смене разрешения."
+                    "Frame size changes within a part. "
+                    "Split it at the size change."
                 )
             )
         title = (
@@ -101,7 +100,7 @@ def convert(
             "bytes": len(blob),
             "settings": asdict(cfg),
         }
-        progress(tr("Сохранение результата…"))
+        progress(tr("Saving output…"))
 
         preview = partial(
             animation,
@@ -129,6 +128,6 @@ def convert(
         t0 = time.perf_counter()
     if not reports:
         raise ValueError(
-            tr("Нет кадров в выбранном диапазоне. Проверьте начало фрагмента.")
+            tr("No frames in the selected range. Check the start time.")
         )
     return reports

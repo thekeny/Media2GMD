@@ -10,3 +10,5 @@ venv/
 .vscode/
 Thumbs.db
 .DS_Store
+
+.tests_files/
