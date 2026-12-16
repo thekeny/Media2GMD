@@ -7,8 +7,8 @@ from PyQt6.QtCore import QBuffer, QIODevice, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QImage, QMovie, QPixmap
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 
-from vid2gmd.converter.media import SUPPORTED_EXTENSIONS, parts
-from vid2gmd.converter.settings import Settings
+from src.converter.media import SUPPORTED_EXTENSIONS, parts
+from src.converter.settings import Settings
 
 PREVIEW_SIZE = QSize(360, 124)
 KEEP_ASPECT = Qt.AspectRatioMode.KeepAspectRatio

@@ -52,15 +52,15 @@ python -m venv .venv
 .\Media2GMD.cmd
 ```
 
-Команды ниже используют Python с установленными зависимостями. Вместо `python media2gmd.py` можно вызвать `.\Media2GMD.cmd` с теми же аргументами.
+Команды ниже используют Python с установленными зависимостями. Вместо `python main.py` можно вызвать `.\Media2GMD.cmd` с теми же аргументами.
 
 ```powershell
-python media2gmd.py
-python media2gmd.py "picture.png" -o "Art.gmd" --width 6 --height 4
-python media2gmd.py "lottie.gif" -o "Lottie.gmd" --objects 6500 --width 4 --height 4
-python media2gmd.py "video.mp4" -o "Clip.gmd" --start 2 --duration 6 --fps 10 --objects 14000 --width 8 --height 5
-python media2gmd.py "long.mp4" --split 10 --max-frames 120 --per-frame 600 --objects 16000 --fps 10
-python media2gmd.py --help
+python main.py
+python main.py "picture.png" -o "Art.gmd" --width 6 --height 4
+python main.py "lottie.gif" -o "Lottie.gmd" --objects 6500 --width 4 --height 4
+python main.py "video.mp4" -o "Clip.gmd" --start 2 --duration 6 --fps 10 --objects 14000 --width 8 --height 5
+python main.py "long.mp4" --split 10 --max-frames 120 --per-frame 600 --objects 16000 --fps 10
+python main.py --help
 ```
 
 Флаг `--once` оставляет последний кадр, `--no-preview` отключает GIF, `--report` сохраняет отчёт JSON, `--overwrite` разрешает замену существующих результатов. При остановке уже записанные части остаются на диске. Программа не удаляет старые части предыдущей конвертации. Используйте разные имена для разных запусков.

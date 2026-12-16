@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from vid2gmd.converter.settings import SETTING_RANGES
+from src.converter.settings import SETTING_RANGES
 
 
 def number_input(key, default, *, decimals=0, special="", hint=""):

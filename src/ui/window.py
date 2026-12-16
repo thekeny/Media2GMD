@@ -19,13 +19,13 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from vid2gmd import APP_NAME
-from vid2gmd.converter.media import (
+from src import APP_NAME
+from src.converter.media import (
     IMAGE_EXTENSIONS,
     SUPPORTED_EXTENSIONS,
     VIDEO_EXTENSIONS,
 )
-from vid2gmd.converter.settings import Settings
+from src.converter.settings import Settings
 
 from .media_picker import MediaPicker
 from .settings_dialog import SettingsDialog, number_input

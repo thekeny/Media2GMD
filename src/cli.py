@@ -3,9 +3,9 @@
 import argparse
 from pathlib import Path
 
-from vid2gmd import APP_NAME
-from vid2gmd.converter.core import convert
-from vid2gmd.converter.settings import Settings
+from src import APP_NAME
+from src.converter.core import convert
+from src.converter.settings import Settings
 
 
 def cli():

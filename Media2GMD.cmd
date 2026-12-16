@@ -13,7 +13,7 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-"%PY%" media2gmd.py %*
+"%PY%" main.py %*
 if errorlevel 1 (
   pause
   exit /b 1

@@ -4,7 +4,7 @@ import threading
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
-from vid2gmd.converter.core import convert
+from src.converter.core import convert
 
 
 class Job(QThread):

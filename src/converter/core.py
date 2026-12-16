@@ -6,7 +6,7 @@ from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
-from vid2gmd import APP_NAME
+from src import APP_NAME
 
 from .art import partition, quantize
 from .level import controls, serialize, verify

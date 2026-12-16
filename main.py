@@ -2,17 +2,17 @@
 
 import sys
 
-from vid2gmd import APP_NAME
-from vid2gmd.cli import cli
-from vid2gmd.converter.core import convert
-from vid2gmd.converter.settings import Settings
+from src import APP_NAME
+from src.cli import cli
+from src.converter.core import convert
+from src.converter.settings import Settings
 
 __all__ = ["APP_NAME", "Settings", "cli", "convert"]
 
 
 def main():
     if len(sys.argv) == 1:
-        from vid2gmd.ui.window import launch
+        from src.ui.window import launch
 
         return launch()
 
