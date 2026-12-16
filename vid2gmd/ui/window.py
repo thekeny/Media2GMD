@@ -1,14 +1,12 @@
-"""Russian desktop frontend. No browser, server, or external upload."""
+"""Main PyQt6 window and desktop entry point."""
 
 import sys
 from pathlib import Path
 
-from PyQt6.QtCore import QBuffer, QIODevice, Qt, QUrl
-from PyQt6.QtGui import QDesktopServices, QImage, QMovie, QPixmap
+from PyQt6.QtCore import Qt, QUrl
+from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import (
     QApplication,
-    QCheckBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -17,9 +15,6 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QSizePolicy,
-    QSpinBox,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -29,465 +24,248 @@ from vid2gmd.converter.media import (
     IMAGE_EXTENSIONS,
     SUPPORTED_EXTENSIONS,
     VIDEO_EXTENSIONS,
-    parts,
 )
 from vid2gmd.converter.settings import Settings
 
+from .media_picker import MediaPicker
+from .settings_dialog import SettingsDialog, number_input
 from .worker import Job
 
+STYLE = Path(__file__).with_name("style.qss").read_text(encoding="utf-8")
+CREATE_LABEL = "Создать .gmd"
 
-def file_filter(label, extensions):
+
+def _file_filter(label, extensions):
     patterns = " ".join(f"*{ext}" for ext in extensions)
     return f"{label} ({patterns})"
 
 
 SOURCE_FILTER = ";;".join(
-    [
-        file_filter("Все поддерживаемые форматы", SUPPORTED_EXTENSIONS),
-        file_filter("Изображения и анимации", IMAGE_EXTENSIONS),
-        file_filter("Видео", VIDEO_EXTENSIONS),
-        "Все файлы (*)",
-    ]
+    (
+        _file_filter("Все поддерживаемые форматы", SUPPORTED_EXTENSIONS),
+        _file_filter("Изображения и анимации", IMAGE_EXTENSIONS),
+        _file_filter("Видео", VIDEO_EXTENSIONS),
+    )
 )
-
-STYLE = Path(__file__).with_name("style.qss").read_text(encoding="utf-8")
 
 
 class Window(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
-        self.resize(930, 715)
-        self.setAcceptDrops(True)
-        self.job = None
-        self.movie = None
+        self.resize(600, 390)
+        self.setMinimumWidth(510)
+        self.source = None
         self.folder = None
-        self.widgets = {}
-        self.cfg = Settings()
-        root = QVBoxLayout(self)
-        root.setContentsMargins(25, 19, 25, 20)
-        root.setSpacing(12)
-        top = QHBoxLayout()
-        top.addWidget(QLabel(APP_NAME, objectName="logo"))
-        top.addWidget(
-            QLabel(
-                "  Изображения, анимации и видео для Geometry Dash 2.2",
-                objectName="muted",
-            )
-        )
-        top.addStretch()
-        root.addLayout(top)
-        self.src = QLineEdit()
-        self.dst = QLineEdit()
-        self.src.setPlaceholderText(
-            "Выберите или перетащите изображение, GIF, WebP, APNG или видео"
-        )
-        self.dst.setPlaceholderText("Имя выходного файла .gmd")
-        self.src.editingFinished.connect(self.from_field)
-        self.src.textEdited.connect(lambda _: self.dst.clear())
-        self.paths = QWidget()
-        rows = QVBoxLayout(self.paths)
-        rows.setContentsMargins(0, 0, 0, 0)
-        for label, field, action in [
-            ("Открыть…", self.src, self.browse),
-            ("Сохранить…", self.dst, self.save_as),
-        ]:
-            row = QHBoxLayout()
-            row.addWidget(field)
-            btn = QPushButton(label)
-            btn.setFixedWidth(129)
-            btn.clicked.connect(action)
-            row.addWidget(btn)
-            rows.addLayout(row)
-        root.addWidget(self.paths)
-        mid = QHBoxLayout()
-        mid.setSpacing(22)
-        root.addLayout(mid, 1)
-        self.tabs = QTabWidget()
-        mid.addWidget(self.tabs, 11)
-        self.tab("Объекты")
-        self.number(
-            "objects",
-            "Всего на уровень",
-            60,
-            500000,
-            "Прямоугольники изображения и триггеры",
-        )
-        self.number(
-            "per_frame",
-            "Максимум на кадр",
-            1,
-            65536,
-            "Только прямоугольники изображения",
-        )
-        self.number(
-            "min_detail",
-            "Резерв на кадр",
-            1,
-            65536,
-            "Больший резерв даёт меньше кадров и больше деталей. "
-            "Это ориентир для подбора числа кадров.",
-        )
-        self.number(
-            "resolution",
-            "Сетка по длинной стороне",
-            16,
-            256,
-            "Больше ячеек — точнее контуры, дольше обработка",
-        )
-        self.number("colors", "Цветов в палитре", 2, 256)
-        self.number(
-            "tolerance",
-            "Упрощение",
-            0,
-            255,
-            "Чем выше порог, тем больше близких оттенков объединяется",
-            1,
-        )
-        self.tab("Время")
-        self.number(
-            "fps",
-            "Частота, кадр/с",
-            -1,
-            60,
-            "0 сохраняет исходные кадры. Авто для видео — до 10 кадров/с.",
-            2,
-            "Авто",
-        )
-        self.number(
-            "start", "Начало, с", 0, 86400, "С какой секунды начать", 3
-        )
-        self.number(
-            "duration",
-            "Длительность, с",
-            0,
-            86400,
-            "0 — до конца исходника",
-            3,
-            "До конца",
-        )
-        self.number(
-            "split",
-            "Длина части, с",
-            0,
-            86400,
-            "Каждая часть станет отдельным уровнем",
-            2,
-            "Один уровень",
-        )
-        self.number("max_frames", "Кадров на уровень", 1, 500)
-        self.check("loop", "Зациклить воспроизведение")
-        self.tab("Сцена")
-        self.number(
-            "width",
-            "Ширина, клеток",
-            0.5,
-            16,
-            "Картинка вписывается без растяжения",
-            2,
-        )
-        self.number(
-            "height",
-            "Высота, клеток",
-            0.5,
-            9,
-            "Картинка вписывается без растяжения",
-            2,
-        )
-        self.number(
-            "bottom",
-            "Отступ снизу, клеток",
-            0,
-            8,
-            "Расстояние от нулевой линии до нижнего края изображения",
-            2,
-        )
-        self.widgets["background"] = QLineEdit("#000000")
-        self.form.addRow("Фон HEX", self.widgets["background"])
-        self.widgets["title"] = QLineEdit()
-        self.widgets["title"].setPlaceholderText("Из имени файла")
-        self.form.addRow("Название в GD", self.widgets["title"])
-        right = QVBoxLayout()
-        mid.addLayout(right, 10)
-        self.caption = QLabel("ПРЕДПРОСМОТР", objectName="muted")
-        right.addWidget(self.caption)
-        self.picture = QLabel(
-            "Перетащите файл в окно\n\n"
-            "PNG, JPG, BMP, GIF, WebP, APNG\nMP4, MOV, WebM и другие видео",
-            objectName="panel",
-        )
-        self.picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.picture.setMinimumSize(310, 172)
-        self.picture.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored
-        )
-        right.addWidget(self.picture, 1)
-        self.info = QLabel(
-            "Звук в уровень не переносится.",
-            objectName="muted",
-        )
-        self.info.setWordWrap(True)
-        self.info.setMinimumHeight(44)
-        right.addWidget(self.info)
-        self.check("preview", "Сохранить GIF результата", right)
-        self.check("save_report", "Сохранить отчёт JSON", right)
-        self.check("overwrite", "Заменять готовые файлы", right)
-        self.bar = QProgressBar()
-        self.bar.setTextVisible(False)
-        self.bar.setValue(0)
-        root.addWidget(self.bar)
-        action = QHBoxLayout()
-        self.status = QLabel("Выберите исходник", objectName="muted")
-        self.status.setWordWrap(True)
-        action.addWidget(self.status, 1)
-        self.open_btn = QPushButton("Папка результата")
-        self.open_btn.setEnabled(False)
-        self.open_btn.clicked.connect(
-            lambda: QDesktopServices.openUrl(
-                QUrl.fromLocalFile(str(self.folder))
-            )
-        )
-        action.addWidget(self.open_btn)
-        self.run_btn = QPushButton("Создать .gmd", objectName="primary")
-        self.run_btn.clicked.connect(self.run)
-        action.addWidget(self.run_btn)
-        root.addLayout(action)
+        self.job = None
+        self._closing = False
 
-    def tab(self, title):
-        panel = QWidget()
-        self.form = QFormLayout(panel)
-        self.form.setContentsMargins(16, 16, 16, 12)
-        self.form.setVerticalSpacing(10)
-        self.form.setFieldGrowthPolicy(
+        defaults = Settings()
+        self.advanced = SettingsDialog(defaults, self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(22, 22, 22, 22)
+        layout.setSpacing(14)
+
+        self.media = MediaPicker()
+        self.media.clicked.connect(self.browse)
+        self.media.file_dropped.connect(self.select)
+        layout.addWidget(self.media)
+
+        form = QFormLayout()
+        form.setHorizontalSpacing(18)
+        form.setVerticalSpacing(9)
+        form.setFieldGrowthPolicy(
             QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
         )
-        self.tabs.addTab(panel, title)
+        layout.addLayout(form)
 
-    def number(self, key, label, lo, hi, hint="", decimals=0, special=""):
-        w = QDoubleSpinBox() if decimals else QSpinBox()
-        if decimals:
-            w.setDecimals(decimals)
-        w.setRange(lo, hi)
-        w.setMinimumWidth(120)
-        if special:
-            w.setSpecialValueText(special)
-        default = getattr(self.cfg, key)
-        w.setValue(default if default is not None else -1)
-        w.setToolTip(hint)
-        self.form.addRow(label, w)
-        self.widgets[key] = w
+        self.output = QLineEdit()
+        self.output.setAccessibleName("Файл .gmd")
+        self.output.setPlaceholderText("Рядом с исходным файлом")
+        self.output.setEnabled(False)
+        self.save_button = QPushButton("Обзор…")
+        self.save_button.setEnabled(False)
+        self.save_button.clicked.connect(self.save_as)
+        output_row = QHBoxLayout()
+        output_row.setSpacing(8)
+        output_row.addWidget(self.output, 1)
+        output_row.addWidget(self.save_button)
+        form.addRow("Файл .gmd", output_row)
 
-    def check(self, key, text, layout=None):
-        w = QCheckBox(text)
-        w.setChecked(getattr(self.cfg, key))
-        self.widgets[key] = w
-        if layout is None:
-            self.form.addRow(w)
-        else:
-            layout.addWidget(w)
+        self.objects = number_input("objects", defaults.objects)
+        self.objects.setMaximumWidth(145)
+        form.addRow("Лимит объектов", self.objects)
+        layout.addStretch()
 
-    def dragEnterEvent(self, e):
-        if e.mimeData().hasUrls() and not self.job:
-            e.acceptProposedAction()
+        self.status = QLabel(objectName="status")
+        self.status.setTextFormat(Qt.TextFormat.PlainText)
+        self.status.setWordWrap(True)
+        self.status.hide()
+        layout.addWidget(self.status)
 
-    def dropEvent(self, e):
-        if not self.job:
-            self.select(e.mimeData().urls()[0].toLocalFile())
+        self.progress = QProgressBar()
+        self.progress.setAccessibleName("Ход конвертации")
+        self.progress.setTextVisible(False)
+        self.progress.setRange(0, 0)
+        self.progress.hide()
+        layout.addWidget(self.progress)
+
+        actions = QHBoxLayout()
+        self.advanced_button = QPushButton("Расширенные настройки")
+        self.advanced_button.clicked.connect(self.advanced.show)
+        actions.addWidget(self.advanced_button)
+        actions.addStretch()
+
+        self.folder_button = QPushButton("Открыть папку")
+        self.folder_button.clicked.connect(self.open_folder)
+        self.folder_button.hide()
+        actions.addWidget(self.folder_button)
+
+        self.create_button = QPushButton(CREATE_LABEL, objectName="primary")
+        self.create_button.setEnabled(False)
+        self.create_button.clicked.connect(self.run)
+        actions.addWidget(self.create_button)
+        layout.addLayout(actions)
 
     def browse(self):
         path, _ = QFileDialog.getOpenFileName(
             self,
-            "Открыть изображение, анимацию или видео",
-            "",
+            "Выбрать медиафайл",
+            str(self.source.parent) if self.source is not None else "",
             SOURCE_FILTER,
         )
         if path:
             self.select(path)
 
-    def from_field(self):
-        if self.src.text() and not self.dst.text():
-            self.select(self.src.text().strip('"'))
-
-    def select(self, name):
-        p = Path(name)
-        if not p.is_file():
+    def select(self, filename):
+        path = Path(filename)
+        if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+            QMessageBox.warning(
+                self, APP_NAME, "Формат файла не поддерживается."
+            )
             return
-        self.src.setText(str(p))
-        self.dst.setText(str(p.with_name(p.stem + "_GD.gmd")))
-        self.status.setText("Готово к конвертации")
-        self.caption.setText("ИСХОДНИК")
-        self.open_btn.setEnabled(False)
-        self.bar.setValue(0)
-        self.picture.clear()
-        if self.movie:
-            self.movie.stop()
-            self.movie = None
-        try:
-            from PIL import Image
+        if not path.is_file():
+            QMessageBox.warning(self, APP_NAME, "Файл не найден.")
+            return
 
-            gen = parts(
-                p,
-                Settings(duration=0.01, resolution=256),
-                (0, 0, 0),
-                lambda: None,
-                lambda s: None,
-            )
-            try:
-                a = next(gen)[0][0].rgb
-            finally:
-                gen.close()
-            from PIL import ImageOps
+        self.source = path
+        self.output.setText(str(self.default_output()))
+        self.output.setEnabled(True)
+        self.save_button.setEnabled(True)
+        self.create_button.setEnabled(True)
+        self.status.hide()
+        self.folder_button.hide()
+        self.media.show_source(path)
 
-            scaled = ImageOps.contain(
-                Image.fromarray(a),
-                (
-                    min(246, self.picture.width() - 4),
-                    min(246, self.picture.height() - 4),
-                ),
-                Image.Resampling.LANCZOS,
-            )
-            pixels = scaled.convert("RGB").tobytes()
-            qimage = QImage(
-                pixels,
-                scaled.width,
-                scaled.height,
-                scaled.width * 3,
-                QImage.Format.Format_RGB888,
-            ).copy()
-            self.picture.setPixmap(QPixmap.fromImage(qimage))
-            self.info.setText(
-                f"{p.name[:42]}  ·  {p.stat().st_size / 1048576:.2f} МБ\n"
-                "Пропорции кадра сохранятся."
-            )
-        except (
-            OSError,
-            ValueError,
-            RuntimeError,
-            ImportError,
-            StopIteration,
-            OverflowError,
-        ):
-            self.picture.setText("Предпросмотр недоступен")
+    def default_output(self):
+        return self.source.with_name(self.source.stem + "_GD.gmd")
 
     def save_as(self):
-        p, _ = QFileDialog.getSaveFileName(
-            self, "Результат", self.dst.text(), "GDShare (*.gmd)"
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Сохранить уровень",
+            self.output.text() or str(self.default_output()),
+            "GDShare (*.gmd)",
         )
-        if p:
-            self.dst.setText(p)
+        if path:
+            self.output.setText(str(Path(path).with_suffix(".gmd")))
 
-    def config(self):
-        opts = {}
-        for k, w in self.widgets.items():
-            opts[k] = (
-                w.isChecked()
-                if isinstance(w, QCheckBox)
-                else w.text()
-                if isinstance(w, QLineEdit)
-                else w.value()
-            )
-        if opts["fps"] < 0:
-            opts["fps"] = None
-        return Settings(**opts)
+    def open_folder(self):
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.folder)))
+
+    def show_status(self, message):
+        self.status.setText(message)
+        self.status.show()
 
     def run(self):
-        if self.job:
-            self.job.stop.set()
-            self.status.setText("Остановка…")
+        if self.job is not None:
+            self.stop()
             return
-        if not self.src.text() or not self.dst.text():
-            self.browse() if not self.src.text() else self.save_as()
+        if self.source is None:
             return
-        if self.movie:
-            self.movie.stop()
-            self.picture.clear()
-            self.movie = None
-        config = self.config()
-        if config.height + config.bottom > 9:
-            self.tabs.setCurrentIndex(2)
-        self.job = Job((self.src.text(), self.dst.text(), config))
-        self.job.message.connect(self.status.setText)
-        self.job.failed.connect(self.failed)
-        self.job.success.connect(self.done)
-        self.job.finished.connect(self.ready)
-        self.run_btn.setText("Остановить")
-        self.open_btn.setEnabled(False)
-        self.bar.setRange(0, 0)
-        self.lock(True)
+        settings = Settings(
+            objects=self.objects.value(), **self.advanced.values()
+        )
+        try:
+            settings.validate()
+        except ValueError as exc:
+            QMessageBox.warning(self, APP_NAME, str(exc))
+            return
+
+        output = self.output.text().strip() or self.default_output()
+        self.job = Job(self.source, output, settings)
+        self.job.progress.connect(self.show_status)
+        self.job.failed.connect(self.conversion_failed)
+        self.job.succeeded.connect(self.conversion_done)
+        self.job.cancelled.connect(self.conversion_cancelled)
+        self.job.finished.connect(self.conversion_finished)
+        self.folder_button.hide()
+        self.show_status("Чтение файла…")
+        self.progress.show()
+        self.create_button.setText("Остановить")
+        self.set_busy(True)
         self.job.start()
 
-    def lock(self, value):
-        for w in (
-            self.tabs,
-            self.paths,
-            self.widgets["overwrite"],
-            self.widgets["preview"],
-            self.widgets["save_report"],
+    def set_busy(self, busy):
+        for control in (
+            self.media,
+            self.output,
+            self.save_button,
+            self.objects,
+            self.advanced_button,
         ):
-            w.setDisabled(value)
+            control.setDisabled(busy)
 
-    def ready(self):
-        self.lock(False)
-        self.run_btn.setText("Создать .gmd")
+    def stop(self):
+        self.job.cancel()
+        self.create_button.setEnabled(False)
+        self.show_status("Остановка…")
+
+    def conversion_done(self, reports):
+        path = Path(reports[0]["file"])
+        self.folder = path.parent
+        self.folder_button.show()
+        if len(reports) == 1:
+            self.show_status("Уровень сохранён")
+        else:
+            self.show_status(f"Создано файлов .gmd: {len(reports)}")
+        if reports[0]["settings"]["preview"]:
+            self.media.show_result(path)
+        else:
+            self.media.show_source(self.source)
+
+    def conversion_failed(self, message):
+        self.show_status("Не удалось создать .gmd")
+        if not self._closing:
+            QMessageBox.warning(self, APP_NAME, message)
+
+    def conversion_cancelled(self):
+        self.show_status("Остановлено. Записанные файлы сохранены.")
+
+    def conversion_finished(self):
         self.job.deleteLater()
         self.job = None
-
-    def failed(self, msg):
-        self.status.setText("Прервано")
-        self.bar.setRange(0, 100)
-        self.bar.setValue(0)
-        QMessageBox.warning(self, APP_NAME, msg)
-
-    def done(self, reports):
-        self.bar.setRange(0, 100)
-        self.bar.setValue(100)
-        r = reports[0]
-        self.folder = Path(r["file"]).parent
-        self.open_btn.setEnabled(True)
-        self.status.setText(
-            f"Готово  ·  файлов GMD — {len(reports)}  ·  "
-            f"{sum(i['duration_s'] for i in reports):.3f} с"
-        )
-        self.info.setText(
-            f"{Path(r['file']).name[:35]}\n"
-            f"{r['objects']:,} объектов  ·  {r['frames']} из {r['samples']} "
-            f"кадров  ·  {r['bytes'] / 1024:.1f} КБ".replace(",", " ")
-        )
-        if r["settings"]["preview"]:
-            self.caption.setText(
-                "РЕЗУЛЬТАТ  /  ЧАСТЬ 1" if len(reports) > 1 else "РЕЗУЛЬТАТ"
-            )
-            self.movie_buffer = QBuffer()
-            self.movie_buffer.setData(
-                Path(r["file"]).with_suffix(".gif").read_bytes()
-            )
-            self.movie_buffer.open(QIODevice.OpenModeFlag.ReadOnly)
-            self.movie = QMovie(self.movie_buffer, b"gif")
-            self.movie.jumpToFrame(0)
-            self.movie.setScaledSize(
-                self.movie.currentPixmap()
-                .size()
-                .scaled(232, 232, Qt.AspectRatioMode.KeepAspectRatio)
-            )
-            self.picture.setMovie(self.movie)
-            self.movie.start()
-        else:
-            self.caption.setText("РЕЗУЛЬТАТ")
-            self.picture.setText("Уровень сохранён")
+        if self._closing:
+            self.close()
+            return
+        self.progress.hide()
+        self.set_busy(False)
+        self.create_button.setText(CREATE_LABEL)
+        self.create_button.setEnabled(True)
 
     def closeEvent(self, event):
-        if self.job:
-            self.job.stop.set()
-            event.ignore()
-            self.status.setText("Останавливаю конвертацию…")
-        else:
+        if self.job is None:
             event.accept()
+        else:
+            self._closing = True
+            self.stop()
+            event.ignore()
 
 
 def launch():
     app = QApplication.instance() or QApplication(sys.argv[:1])
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
-    win = Window()
-    win.show()
+    window = Window()
+    window.show()
     return app.exec()

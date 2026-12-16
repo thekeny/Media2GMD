@@ -4,6 +4,23 @@ import math
 import re
 from dataclasses import dataclass
 
+SETTING_RANGES = {
+    "objects": (60, 500000),
+    "per_frame": (1, 65536),
+    "min_detail": (1, 65536),
+    "resolution": (16, 256),
+    "colors": (2, 256),
+    "tolerance": (0, 255),
+    "width": (0.5, 16),
+    "height": (0.5, 9),
+    "bottom": (0, 8),
+    "fps": (0, 60),
+    "start": (0, 86400),
+    "duration": (0, 86400),
+    "split": (0, 86400),
+    "max_frames": (1, 500),
+}
+
 
 @dataclass
 class Settings:
@@ -29,27 +46,14 @@ class Settings:
     save_report: bool = False
 
     def validate(self):
-        for key, lo, hi in [
-            ("objects", 60, 500000),
-            ("per_frame", 1, 65536),
-            ("min_detail", 1, 65536),
-            ("resolution", 16, 256),
-            ("colors", 2, 256),
-            ("tolerance", 0, 255),
-            ("width", 0.5, 16),
-            ("height", 0.5, 9),
-            ("bottom", 0, 8),
-            ("fps", 0, 60),
-            ("start", 0, 86400),
-            ("duration", 0, 86400),
-            ("split", 0, 86400),
-            ("max_frames", 1, 500),
-        ]:
-            v = getattr(self, key)
-            if key == "fps" and v is None:
+        for key, (minimum, maximum) in SETTING_RANGES.items():
+            value = getattr(self, key)
+            if key == "fps" and value is None:
                 continue
-            if not lo <= v <= hi or not math.isfinite(v):
-                raise ValueError(f"{key} — допустимо от {lo} до {hi}.")
+            if not minimum <= value <= maximum or not math.isfinite(value):
+                raise ValueError(
+                    f"{key} — допустимо от {minimum} до {maximum}."
+                )
         if self.split and self.split < 0.1:
             raise ValueError("Длина части должна быть не меньше 0,1 с.")
         if not re.fullmatch(r"#?[0-9a-fA-F]{6}", self.background):
