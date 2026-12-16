@@ -3,7 +3,7 @@ from functools import partial
 from pathlib import Path
 
 from PyQt6.QtCore import QLibraryInfo, QSettings, Qt, QTranslator, QUrl
-from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtGui import QDesktopServices, QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -34,6 +34,7 @@ from .settings_dialog import SettingsDialog, number_input
 from .worker import Job
 
 STYLE = Path(__file__).with_name("style.qss").read_text(encoding="utf-8")
+ICON_PATH = Path(__file__).resolve().parents[2] / "icon.svg"
 
 
 def _file_filter(label, extensions):
@@ -361,6 +362,7 @@ class Window(QWidget):
 
 def launch():
     app = QApplication.instance() or QApplication(sys.argv[:1])
+    app.setWindowIcon(QIcon(str(ICON_PATH)))
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
     window = Window()

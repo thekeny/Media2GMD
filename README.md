@@ -1,4 +1,11 @@
+
+<div align="center">
+
+<img src="./icon.svg" alt="Media2GMD icon" width="200">
+
 # Media2GMD
+
+</div>
 
 **English** · [Русский](docs/ru.md) · [Español](docs/es.md)
 
