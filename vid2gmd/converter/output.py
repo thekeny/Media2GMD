@@ -41,29 +41,39 @@ def animation(rects, palette, size, delays, bg, loop, path):
     )
 
 
-def write_files(path, blob, report, preview, overwrite):
-    targets = [path, path.with_suffix(".json")]
-    if preview:
-        targets.append(path.with_suffix(".gif"))
-    for t in targets:
-        if t.exists() and not overwrite:
+def write_files(path, blob, report, preview, overwrite, *, source):
+    report_path = path.with_suffix(".json") if report is not None else None
+    preview_path = path.with_suffix(".gif") if preview is not None else None
+    targets = [
+        target for target in (path, report_path, preview_path) if target
+    ]
+    for target in targets:
+        if target.resolve() == source:
+            raise ValueError(
+                f"Результат совпадает с исходником — {target.name}. "
+                "Укажите другое имя результата."
+            )
+        if target.exists() and not overwrite:
             raise FileExistsError(
-                f"Файл уже есть — {t.name}. "
+                f"Файл уже есть — {target.name}. "
                 "Измените имя или включите перезапись."
             )
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        temps = [Path(tmp) / t.name for t in targets]
-        temps[0].write_bytes(blob)
-        temps[1].write_text(
-            json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        if preview:
-            preview(temps[2])
-        for a, b in zip(temps, targets):
+        staging = Path(tmp)
+        (staging / path.name).write_bytes(blob)
+        if report_path is not None:
+            (staging / report_path.name).write_text(
+                json.dumps(report, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+        if preview_path is not None:
+            preview(staging / preview_path.name)
+        for target in targets:
+            temporary = staging / target.name
             if overwrite:
-                os.replace(a, b)
+                os.replace(temporary, target)
             elif os.name == "nt":
-                os.rename(a, b)
+                os.rename(temporary, target)
             else:
-                os.link(a, b)
+                os.link(temporary, target)

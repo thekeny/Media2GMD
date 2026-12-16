@@ -61,6 +61,12 @@ def cli():
         help="Не сохранять GIF",
     )
     p.add_argument(
+        "--report",
+        action="store_true",
+        dest="save_report",
+        help="Сохранить отчёт JSON рядом с уровнем",
+    )
+    p.add_argument(
         "--overwrite",
         action="store_true",
         help="Заменить существующие результаты",

@@ -34,19 +34,6 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
         cancel()
         tail = f"_{index:03d}" if cfg.split else ""
         target = dst.with_name(dst.stem + tail + ".gmd")
-        if (
-            src
-            in (
-                target,
-                target.with_suffix(".json"),
-                target.with_suffix(".gif"),
-            )
-            and cfg.preview
-        ):
-            raise ValueError(
-                "Предпросмотр совпадает с исходником. "
-                "Укажите другое имя результата."
-            )
         n = len(batch)
         raw_duration = sum(f.seconds for f in batch)
         # Spread rounding errors across frames at GD's 0.1 ms resolution.
@@ -102,7 +89,7 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
             "bytes": len(blob),
             "settings": asdict(cfg),
         }
-        progress("Сохранение уровня и отчёта…")
+        progress("Сохранение результата…")
 
         preview = partial(
             animation,
@@ -117,9 +104,10 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
         write_files(
             target,
             blob,
-            report,
+            report if cfg.save_report else None,
             preview if cfg.preview else None,
             cfg.overwrite,
+            source=src,
         )
         report["elapsed"] = round(time.perf_counter() - t0, 3)
         reports.append(report)

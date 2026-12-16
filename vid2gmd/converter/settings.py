@@ -26,6 +26,7 @@ class Settings:
     preview: bool = True
     title: str = ""
     overwrite: bool = False
+    save_report: bool = False
 
     def validate(self):
         for key, lo, hi in [

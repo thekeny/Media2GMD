@@ -223,7 +223,6 @@ class Window(QWidget):
         )
         right.addWidget(self.picture, 1)
         self.info = QLabel(
-            "Рядом с уровнем появится отчёт JSON.\n"
             "Звук в уровень не переносится.",
             objectName="muted",
         )
@@ -231,6 +230,7 @@ class Window(QWidget):
         self.info.setMinimumHeight(44)
         right.addWidget(self.info)
         self.check("preview", "Сохранить GIF результата", right)
+        self.check("save_report", "Сохранить отчёт JSON", right)
         self.check("overwrite", "Заменять готовые файлы", right)
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
@@ -422,6 +422,7 @@ class Window(QWidget):
             self.paths,
             self.widgets["overwrite"],
             self.widgets["preview"],
+            self.widgets["save_report"],
         ):
             w.setDisabled(value)
 
