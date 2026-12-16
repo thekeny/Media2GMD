@@ -242,11 +242,15 @@ class Window(QWidget):
         return self.source.with_name(self.source.stem + "_GD.gmd")
 
     def save_as(self):
+        options = QFileDialog.Option(0)
+        if not self.overwrite.isChecked():
+            options |= QFileDialog.Option.DontConfirmOverwrite
         path, _ = QFileDialog.getSaveFileName(
             self,
             self.translate("Сохранить уровень"),
             self.output.text() or str(self.default_output()),
             "GDShare (*.gmd)",
+            options=options,
         )
         if path:
             self.output.setText(str(Path(path).with_suffix(".gmd")))

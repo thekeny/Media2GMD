@@ -20,7 +20,8 @@ def convert(
     *, tr=translate,
 ):
     src = Path(source).expanduser().resolve()
-    dst = Path(output).expanduser().resolve().with_suffix(".gmd")
+    dst = Path(output).expanduser().with_suffix(".gmd")
+    dst = dst.parent.resolve() / dst.name
     bg = cfg.validate(tr=tr)
     if not src.is_file():
         raise FileNotFoundError(
@@ -89,7 +90,6 @@ def convert(
         verify(blob, tr=tr)
         cancel()
         report = {
-            "file": str(target),
             "source": src.name,
             "start_s": round(offset, 5),
             "duration_s": round(raw_duration, 5),
@@ -116,7 +116,7 @@ def convert(
             cfg.loop,
         )
 
-        write_files(
+        saved_path = write_files(
             target,
             blob,
             report if cfg.save_report else None,
@@ -125,6 +125,7 @@ def convert(
             source=src,
             tr=tr,
         )
+        report["file"] = str(saved_path)
         report["elapsed"] = round(time.perf_counter() - t0, 3)
         reports.append(report)
         offset += raw_duration
