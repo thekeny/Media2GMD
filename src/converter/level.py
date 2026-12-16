@@ -26,8 +26,8 @@ def controls(cfg, n, delays):
     def emit(kind, x, y, props):
         out.append(pack({1: kind, 2: x, 3: y, **props}))
 
-    # Hide the ground and players without placing any gameplay objects.
-    emit(2899, -75, 345, {36: 1, 161: 1, 162: 1, 163: 1})
+    # Hide both players with an Options trigger.
+    emit(2899, -75, 345, {36: 1, 162: 1, 163: 1})
     if n == 1:
         return out
     # Group 11+i is a pose, 1001+i turns that pose off and the next one on.
@@ -54,9 +54,9 @@ def controls(cfg, n, delays):
 def serialize(cfg, title, bg, palette, rects, shape, delays):
     channels = {
         1000: bg,
-        1001: (24, 58, 98),
-        1009: (16, 33, 57),
-        1002: (156, 222, 255),
+        1001: (0, 0, 0),  # G
+        1009: (0, 0, 0),  # G2
+        1002: (255, 255, 255),  # Line
         1004: (166, 225, 255),
         1003: (36, 95, 164),
         301: (176, 228, 255),
@@ -109,7 +109,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays):
         (21, 2),
         (16, 1),
         (17, 22),
-        (45, 1),
+        (8, 0),  # Official song: Stereo Madness.
         (50, 47),
         (48, len(objs)),
         ("I1", 36.0),

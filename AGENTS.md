@@ -1,42 +1,42 @@
 # Media2GMD
 
-Media2GMD локально преобразует изображения, анимации и видео в уровни
-Geometry Dash 2.2 для импорта через GDShare. Интерфейс работает на PyQt6.
-Для изображений используется Pillow, для видео — PyAV, для обработки
-кадров — NumPy. Зависимости перечислены в `requirements.txt`.
+Media2GMD converts images, animations, and videos locally into Geometry
+Dash 2.2 levels for import through GDShare. The interface uses PyQt6.
+The converter uses Pillow for images, PyAV for video, and NumPy for frame
+processing. Dependencies are listed in `requirements.txt`.
 
-## Структура проекта
+## Project structure
 
-- `main.py` — точка входа для `Media2GMD.cmd`, графического
-  интерфейса и командной строки.
-- `src/cli.py` — аргументы командной строки.
-- `src/converter/settings.py` — общие настройки, диапазоны и проверка
-  значений.
-- `src/converter/core.py` — последовательность конвертации.
-  `media.py` читает кадры и их тайминги, `art.py` упрощает изображение,
-  `level.py` формирует и проверяет GMD, `output.py` сохраняет результат.
-- `src/ui/` — окно, зона перетаскивания, расширенные настройки,
-  стили и фоновый поток конвертации.
+- `main.py` is the entry point for `Media2GMD.cmd`, the GUI, and the CLI.
+- `src/cli.py` defines the command-line arguments.
+- `src/converter/settings.py` defines shared settings, ranges, and
+  validation.
+- `src/converter/core.py` runs the conversion pipeline. `media.py` reads
+  frames and their timings, `art.py` simplifies images, `level.py` builds
+  and validates GMD files, and `output.py` saves the results.
+- `src/ui/` contains the window, drop zone, advanced settings, styles,
+  and background conversion worker.
 
-## Правила работы
+## Development guidelines
 
-- Соблюдайте PEP 8. Используйте четыре пробела для отступа, до 79 символов
-  в строке и пустые строки между самостоятельными блоками кода.
-- Держите конвертер независимым от Qt. Используйте общие значения и
-  диапазоны из `Settings` в интерфейсе, CLI и обработке кадров.
-- Пишите короткие русские подписи в интерфейсе. Оставляйте выбор медиа,
-  путь и лимит объектов в основном окне, остальные поля — в расширенных
-  настройках. Выполняйте конвертацию в рабочем потоке.
-- Сохраняйте JSON по явной настройке `save_report`. При перезаписи
-  защищайте исходник. При делении сохраняйте уже записанные части даже
-  после отмены. Формируйте уровни в формате .gmd для GDShare и учитывайте общий
-  лимит объектов вместе с триггерами.
-- Делайте небольшие коммиты с коротким названием. Начинайте сообщение
-  с `add`, `remove` или `update`.
+- Follow PEP 8. Use four spaces for indentation, at most 79 characters
+  per line, and blank lines between distinct blocks of code.
+- Keep the converter independent of Qt. Use the shared values and ranges
+  from `Settings` in the GUI, CLI, and frame processing.
+- Use short Russian labels in the GUI. Keep media selection, the output
+  path, and the object limit in the main window. Put the remaining fields
+  in Advanced Settings. Run conversions in a worker thread.
+- Write the JSON report only when `save_report` is enabled. Protect the
+  source file when overwriting outputs. When splitting a conversion, keep
+  completed parts even after cancellation. Export levels as `.gmd` files
+  for GDShare and count triggers toward the total object limit.
+- Make small commits with short messages. Start each message with `add`,
+  `remove`, or `update`.
 
-## Проверка изменений
+## Verification
 
-Проверьте `python main.py --help` и запуск `Media2GMD.cmd`. Для
-проверки конвертации используйте временную папку. Проверьте .gmd
-на изображении и анимации, а также JSON с выключенной и включённой
-галочкой. После правок интерфейса проверьте перетаскивание и остановку.
+Run `python main.py --help` and check that `Media2GMD.cmd` launches. Use
+a temporary directory to test conversion. Check the `.gmd` output for
+both a still image and an animation, and verify JSON output with the
+report checkbox disabled and enabled. After GUI changes, test drag and
+drop and cancellation.
