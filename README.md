@@ -1,50 +1,54 @@
 # Media2GMD
 
-Media2GMD превращает изображения, анимации и видео в локальные уровни Geometry Dash 2.2 для импорта через GDShare. Обработка выполняется на компьютере. Звуковая дорожка не переносится.
+**English** · [Русский](docs/ru.md) · [Español](docs/es.md)
 
-- **Изображения** — PNG, JPG, JPEG, BMP и WebP.
-- **Анимации** — GIF, APNG и анимированный WebP.
-- **Видео** — MP4, M4V, MOV, AVI, WebM, MKV, TS, MPEG, MPG, FLV, WMV, M2TS и OGV. Для чтения видео нужна поддержка кодека в PyAV.
+Media2GMD converts images, animations, and videos into local Geometry Dash 2.2 levels for import with GDShare. It processes files on your computer. The source audio track is omitted.
 
-В уровне остаются цветные прямоугольники изображения и триггер Options, который скрывает игроков. Земля (G и G2) чёрная, её линия (Line) белая. В качестве музыки уровня используется встроенный трек Stereo Madness. Для нескольких кадров добавляются Toggle и Spawn. Конвертер не ставит блоки, скрытые стены, Guide или Static Camera.
+- **Images** — PNG, JPG, JPEG, BMP, and WebP.
+- **Animations** — GIF, APNG, and animated WebP.
+- **Videos** — MP4, M4V, MOV, AVI, WebM, MKV, TS, MPEG, MPG, FLV, WMV, M2TS, and OGV. Video decoding depends on codec support in PyAV.
 
-## Быстрый старт на Windows
+Levels contain colored rectangles and an Options trigger that hides the players. The ground (G and G2) is black, its line (Line) is white, and the level uses the built-in Stereo Madness track. Animated levels use Toggle and Spawn triggers.
 
-1. Запустите **Media2GMD.cmd** двойным щелчком.
-2. Перетащите изображение, анимацию или видео в поле выбора либо нажмите на него.
-3. Выберите **RU / EN / ES** в правом верхнем углу. Программа запомнит язык интерфейса. При необходимости измените лимит объектов. Остальные параметры доступны через «Расширенные настройки».
-4. Нажмите «Создать .gmd». По умолчанию результат записывается рядом с исходником с суффиксом _GD. Чтобы сохранить в другом месте, нажмите «Обзор…». Программа не меняет игровые сохранения.
-5. Импортируйте .gmd через GDShare. Запустите уровень кнопкой Play. На экране редактора кадры наложены друг на друга, при запуске ими управляют триггеры.
+## Quick start on Windows
 
-Чтобы сохранить GIF рядом с уровнем, отметьте «GIF» под путём к файлу .gmd. Формат GIF округляет интервалы до сотых секунды. Там же можно отметить «Отчёт JSON» с числом объектов и таймингами. При делении на части для каждого уровня создаются свои файлы. Если экспорт GIF включён, окно показывает первый фрагмент. Для перезаписи отметьте «Заменять файлы».
+1. Double-click **Media2GMD.cmd**. Follow the Python setup below if dependencies are missing.
+2. Drag an image, animation, or video onto the file picker, or click it to browse.
+3. Use **RU / EN / ES** in the top-right corner to choose the interface language. The app remembers your choice. Adjust the object limit if needed. Other options are under **Advanced settings**.
+4. Click **Create .gmd**. By default, the result is saved beside the source with the `_GD` suffix. Click **Browse…** to choose a different location.
+5. Import the `.gmd` file with GDShare and press Play. Frames overlap in the editor and switch according to their triggers during playback.
 
-## Настройки
+To export a GIF alongside the level, check **GIF** below the output path. GIF frame delays are rounded to hundredths of a second. Check **JSON report** to save object counts and timings. When splitting is enabled, each part gets its own files and the window previews the first part if GIF export is enabled.
 
-| Настройка | Как влияет |
+If an output name is taken, the converter adds the first available number before the extension, such as `Art (1).gmd` or `Art (2).gmd`. The GIF and JSON, when enabled, use the same numbered name with their own extensions. To replace existing files, check **Overwrite** below the output path.
+
+## Settings
+
+| Setting | Effect |
 |---|---|
-| Всего на уровень | Строгий предел на один .gmd, от 60 до 500 000 объектов. Включает прямоугольники изображения и триггеры. Верхняя граница программы не гарантирует производительность игры. |
-| Максимум на кадр | Строгий предел числа прямоугольников в одном кадре. |
-| Резерв на кадр | Ориентир для выбора числа кадров. Увеличьте для большей детализации, уменьшите для более частой смены кадров. На однотонный кадр может уйти меньше. |
-| Сетка | Максимум 16–256 отсчётов по длинной стороне рамки. Однотонные участки объединяются. |
-| Цвета и упрощение | Общая палитра на часть, 2–256 цветов. При большем пороге упрощения мелкие различия цвета пропадают. |
-| Частота | Авто сохраняет интервалы GIF и WebP, видео берёт до 10 кадров/с. Задайте 0 для исходной частоты или предел до 60. Дополнительные кадры не генерируются. |
-| Начало и длительность | В секундах. Длительность 0 берёт остаток файла. |
-| Длина части | При 0 весь фрагмент попадает в один .gmd. Положительное число создаёт отдельные уровни _001, _002 и далее. Они запускаются независимо. |
-| Кадров на уровень | От 1 до 500, по умолчанию 240. При нехватке объектов число кадров автоматически сокращается с сохранением общей длительности. Если остался один кадр, изображение статично. |
-| Цикл | При выключении анимация останавливается на последнем кадре. |
-| Размер и отступ | По умолчанию рамка 4×4 клетки, нижний отступ 1,1 клетки. Пропорции сохраняются. Высота вместе с отступом допускается до 9 клеток. На узком экране края широкой картинки могут выйти из кадра. |
-| Цвет фона | Шесть цифр HEX. На этот цвет накладывается прозрачное изображение. Текстура фона GD может отличаться от GIF. |
-| Имя | До 20 латинских букв, цифр, пробелов, дефисов и подчёркиваний. Имена файлов на диске поддерживают кириллицу. |
+| Objects per level | Strict limit of 60–500,000 objects per `.gmd`, including rectangles and triggers. Actual game performance varies. |
+| Maximum per frame | Strict limit on the number of rectangles in each frame. |
+| Detail reserve per frame | Guides frame selection. Increase it for more detail or decrease it for more frequent frame changes. A solid-color frame may use fewer objects. |
+| Grid | Uses 16–256 samples along the longer side of the canvas. Solid-color areas are merged. |
+| Colors and simplification | Uses a shared palette of 2–256 colors per part. A higher simplification threshold discards subtle color differences. |
+| Frame rate | Auto preserves delays for GIF, APNG, and WebP and samples video at up to 10 fps. Use 0 for the source rate or set a limit up to 60 fps. |
+| Start and duration | In seconds. A duration of 0 uses the rest of the file. |
+| Part length | Use 0 to export one `.gmd`. A positive value exports independently playable levels with suffixes `_001`, `_002`, and so on. |
+| Frames per level | 1–500, with a default of 240. If the object budget is tight, the converter reduces the frame count while preserving the total duration. A single remaining frame makes the level static. |
+| Loop | Turn it off to hold the final frame. |
+| Size and offset | The default canvas is 4 × 4 tiles with a bottom offset of 1.1 tiles. The converter preserves the aspect ratio. Height and offset can total up to 9 tiles. The edges of wide art may be cropped on narrow screens. |
+| Background | Six hexadecimal digits. Transparent images are composited onto this color. The Geometry Dash background texture may differ from the GIF. |
+| Level name | Up to 20 ASCII letters, digits, spaces, hyphens, and underscores. Output filenames support Cyrillic. |
 
-**Для короткой анимации** начните с 6 500 объектов и частоты «Авто». Если GD тормозит или возвращает в меню, уменьшите общий лимит и длительность части.
+**For a short animation**, start with 6,500 objects and Auto frame rate. If the game slows down or returns to the menu, lower the object limit and shorten the parts.
 
-**Для длинного видео** при 10 кадрах/с за минуту получится 600 кадров. С лимитом 6 500 объектов картинке не хватит деталей. Выберите части по 5–10 с, увеличьте лимит или снизьте частоту. Отчёт показывает число отсчётов до объединения и количество кадров в готовом уровне. Последовательные одинаковые картинки объединяются. Сжатие видео с большим числом разных кадров сильнее заметно на тексте и лицах.
+**For a long video**, one minute at 10 fps gives 600 frames. With a 6,500-object budget, try 5–10 second parts, increase the object limit, or lower the frame rate. The report lists the number of samples before merging and the final number of frames. Consecutive identical frames are merged. Compression is easier to notice on text and faces.
 
-В редакторе группа 900 объединяет картинку. Кадры получают группы от 11, переключатели — от 1001. Отдельные уровни рассчитаны на самостоятельный запуск. При переносе в другой проект учитывайте конфликты групп и цветов.
+In the editor, group 900 contains the artwork. Frame groups start at 11 and switching groups start at 1001. Check for group and color conflicts when copying the artwork into another project.
 
-## Запуск Python
+## Running with Python
 
-На другом компьютере используйте 64-разрядный Python 3.11 или 3.12. Для отдельного окружения выполните из папки проекта
+Use 64-bit Python 3.11 or 3.12. To install the dependencies in a virtual environment, run these commands from the project directory.
 
 ```powershell
 python -m venv .venv
@@ -52,7 +56,7 @@ python -m venv .venv
 .\Media2GMD.cmd
 ```
 
-Команды ниже используют Python с установленными зависимостями. Вместо `python main.py` можно вызвать `.\Media2GMD.cmd` с теми же аргументами.
+The commands below assume `python` has the dependencies installed. On Windows, you can pass the same arguments to `.\Media2GMD.cmd`.
 
 ```powershell
 python main.py
@@ -63,4 +67,4 @@ python main.py "long.mp4" --split 10 --max-frames 120 --per-frame 600 --objects 
 python main.py --help
 ```
 
-Флаг `--once` оставляет последний кадр, `--preview` сохраняет GIF, `--report` сохраняет отчёт JSON, `--overwrite` разрешает замену существующих результатов. При остановке уже записанные части остаются на диске. Программа не удаляет старые части предыдущей конвертации. Используйте разные имена для разных запусков.
+Use `--once` to hold the final frame, `--preview` to export a GIF, `--report` to save a JSON report, and `--overwrite` to replace existing output files. If you cancel a conversion, completed parts remain on disk.
