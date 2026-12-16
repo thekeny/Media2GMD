@@ -7,6 +7,7 @@ from functools import partial
 from pathlib import Path
 
 from src import APP_NAME
+from src.i18n import translate
 
 from .art import partition, quantize
 from .level import controls, serialize, verify
@@ -14,22 +15,27 @@ from .media import SUPPORTED_EXTENSIONS, parts
 from .output import animation, write_files
 
 
-def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
+def convert(
+    source, output, cfg, progress=lambda _: None, cancel=lambda: None,
+    *, tr=translate,
+):
     src = Path(source).expanduser().resolve()
     dst = Path(output).expanduser().resolve().with_suffix(".gmd")
-    bg = cfg.validate()
+    bg = cfg.validate(tr=tr)
     if not src.is_file():
-        raise FileNotFoundError(f"Не найден исходный файл — {src}")
+        raise FileNotFoundError(
+            tr("Не найден исходный файл — {path}", path=src)
+        )
     if src.suffix.lower() not in SUPPORTED_EXTENSIONS:
         raise ValueError(
-            "Выберите изображение, анимацию (GIF, WebP, APNG) или видео."
+            tr("Выберите изображение, анимацию (GIF, WebP, APNG) или видео.")
         )
     reports = []
     t0 = time.perf_counter()
     offset = cfg.start
-    progress("Чтение файла…")
+    progress(tr("Чтение файла…"))
     for index, (batch, sampled) in enumerate(
-        parts(src, cfg, bg, cancel, progress), 1
+        parts(src, cfg, bg, cancel, progress, tr=tr), 1
     ):
         cancel()
         tail = f"_{index:03d}" if cfg.split else ""
@@ -48,12 +54,17 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
         available = cfg.objects - reserve
         if available < n:
             raise ValueError(
-                "Увеличьте лимит объектов или уменьшите число кадров."
+                tr("Увеличьте лимит объектов или уменьшите число кадров.")
             )
         groups = []
         for i, f in enumerate(batch):
             cancel()
-            progress(f"Часть {index} · кадр {i + 1} из {n}")
+            progress(
+                tr(
+                    "Часть {part} · кадр {frame} из {total}",
+                    part=index, frame=i + 1, total=n,
+                )
+            )
             limit = min(cfg.per_frame, available // (n - i))
             g = partition(f.rgb, limit, cfg.tolerance, bg)
             groups.append(g)
@@ -62,16 +73,20 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
         shape = batch[0].rgb.shape
         if any(f.rgb.shape != shape for f in batch):
             raise ValueError(
-                "Размер кадра меняется внутри фрагмента. "
-                "Разделите его по смене разрешения."
+                tr(
+                    "Размер кадра меняется внутри фрагмента. "
+                    "Разделите его по смене разрешения."
+                )
             )
         title = (
             re.sub("[^a-zA-Z0-9 _-]", "", cfg.title or dst.stem).strip()
             or APP_NAME
         )
         title = title[: 20 - len(tail)] + tail
-        blob, count = serialize(cfg, title, bg, palette, rects, shape, delays)
-        verify(blob)
+        blob, count = serialize(
+            cfg, title, bg, palette, rects, shape, delays, tr=tr
+        )
+        verify(blob, tr=tr)
         cancel()
         report = {
             "file": str(target),
@@ -89,7 +104,7 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
             "bytes": len(blob),
             "settings": asdict(cfg),
         }
-        progress("Сохранение результата…")
+        progress(tr("Сохранение результата…"))
 
         preview = partial(
             animation,
@@ -108,6 +123,7 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
             preview if cfg.preview else None,
             cfg.overwrite,
             source=src,
+            tr=tr,
         )
         report["elapsed"] = round(time.perf_counter() - t0, 3)
         reports.append(report)
@@ -115,6 +131,6 @@ def convert(source, output, cfg, progress=lambda _: None, cancel=lambda: None):
         t0 = time.perf_counter()
     if not reports:
         raise ValueError(
-            "Нет кадров в выбранном диапазоне. Проверьте начало фрагмента."
+            tr("Нет кадров в выбранном диапазоне. Проверьте начало фрагмента.")
         )
     return reports

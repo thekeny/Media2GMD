@@ -1,11 +1,14 @@
 """Controls for the converter's advanced settings."""
 
+from functools import partial
+
 from PyQt6.QtWidgets import (
     QCheckBox,
     QDialog,
     QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QPushButton,
     QSpinBox,
@@ -17,7 +20,7 @@ from PyQt6.QtWidgets import (
 from src.converter.settings import SETTING_RANGES
 
 
-def number_input(key, default, *, decimals=0, special="", hint=""):
+def number_input(key, default, *, decimals=0):
     minimum, maximum = SETTING_RANGES[key]
     if decimals:
         field = QDoubleSpinBox()
@@ -26,19 +29,17 @@ def number_input(key, default, *, decimals=0, special="", hint=""):
         field = QSpinBox()
     field.setRange(minimum if default is not None else -1, maximum)
     field.setValue(default if default is not None else -1)
-    field.setSpecialValueText(special)
-    field.setToolTip(hint)
     return field
 
 
 class SettingsDialog(QDialog):
     def __init__(self, defaults, parent):
         super().__init__(parent)
-        self.setWindowTitle("Расширенные настройки")
         self.setModal(True)
         self.resize(490, 395)
         self.defaults = defaults
         self.fields = {}
+        self._texts = [(self.setWindowTitle, "Расширенные настройки")]
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
@@ -48,11 +49,11 @@ class SettingsDialog(QDialog):
         self._quality_tab()
         self._timing_tab()
         self._scene_tab()
-        self._files_tab()
 
         actions = QHBoxLayout()
         actions.addStretch()
-        done = QPushButton("Готово", objectName="primary")
+        done = QPushButton(objectName="primary")
+        self._texts.append((done.setText, "Готово"))
         done.setDefault(True)
         done.clicked.connect(self.accept)
         actions.addWidget(done)
@@ -67,25 +68,41 @@ class SettingsDialog(QDialog):
         form.setFieldGrowthPolicy(
             QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow
         )
-        self.tabs.addTab(panel, title)
+        index = self.tabs.addTab(panel, "")
+        self._texts.append((partial(self.tabs.setTabText, index), title))
         return form
 
-    def _number(self, form, key, label, **options):
-        field = number_input(key, getattr(self.defaults, key), **options)
+    def _add_field(self, form, key, field, label):
         self.fields[key] = field
-        form.addRow(label, field)
+        caption = QLabel()
+        caption.setBuddy(field)
+        form.addRow(caption, field)
+        self._texts.append((caption.setText, label))
+
+    def _number(
+        self, form, key, label, *, decimals=0, special="", hint="",
+    ):
+        field = number_input(
+            key, getattr(self.defaults, key), decimals=decimals
+        )
+        self._add_field(form, key, field, label)
+        if special:
+            self._texts.append((field.setSpecialValueText, special))
+        if hint:
+            self._texts.append((field.setToolTip, hint))
 
     def _check(self, form, key, label):
-        field = QCheckBox(label)
+        field = QCheckBox()
+        self._texts.append((field.setText, label))
         field.setChecked(getattr(self.defaults, key))
         self.fields[key] = field
         form.addRow(field)
 
     def _text(self, form, key, label, placeholder=""):
         field = QLineEdit(getattr(self.defaults, key))
-        field.setPlaceholderText(placeholder)
-        self.fields[key] = field
-        form.addRow(label, field)
+        self._add_field(form, key, field, label)
+        if placeholder:
+            self._texts.append((field.setPlaceholderText, placeholder))
 
     def _quality_tab(self):
         form = self._tab("Качество")
@@ -139,11 +156,9 @@ class SettingsDialog(QDialog):
         self._text(form, "background", "Цвет фона (HEX)")
         self._text(form, "title", "Название уровня", "Из имени файла")
 
-    def _files_tab(self):
-        form = self._tab("Файлы")
-        self._check(form, "preview", "Сохранить GIF результата")
-        self._check(form, "save_report", "Сохранить отчёт JSON")
-        self._check(form, "overwrite", "Заменять готовые файлы")
+    def retranslate(self, tr):
+        for setter, message in self._texts:
+            setter(tr(message))
 
     def values(self):
         values = {}

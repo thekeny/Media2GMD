@@ -7,6 +7,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from src.i18n import translate
+
 
 def animation(rects, palette, size, delays, bg, loop, path):
     images = []
@@ -41,7 +43,9 @@ def animation(rects, palette, size, delays, bg, loop, path):
     )
 
 
-def write_files(path, blob, report, preview, overwrite, *, source):
+def write_files(
+    path, blob, report, preview, overwrite, *, source, tr=translate,
+):
     report_path = path.with_suffix(".json") if report is not None else None
     preview_path = path.with_suffix(".gif") if preview is not None else None
     targets = [
@@ -50,8 +54,11 @@ def write_files(path, blob, report, preview, overwrite, *, source):
     for target in targets:
         if target.resolve() == source:
             raise ValueError(
-                f"Результат совпадает с исходником — {target.name}. "
-                "Укажите другое имя результата."
+                tr(
+                    "Результат совпадает с исходником — {name}. "
+                    "Укажите другое имя результата.",
+                    name=target.name,
+                )
             )
         if target.exists() and not overwrite:
             raise FileExistsError(

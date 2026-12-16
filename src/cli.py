@@ -54,12 +54,19 @@ def cli():
         dest="loop",
         help="Остановиться на последнем кадре",
     )
-    p.add_argument(
+    preview = p.add_mutually_exclusive_group()
+    preview.add_argument(
+        "--preview",
+        action="store_true",
+        help="Сохранить GIF результата",
+    )
+    preview.add_argument(
         "--no-preview",
         action="store_false",
         dest="preview",
-        help="Не сохранять GIF",
+        help="Не сохранять GIF (по умолчанию)",
     )
+    p.set_defaults(preview=defaults.preview)
     p.add_argument(
         "--report",
         action="store_true",

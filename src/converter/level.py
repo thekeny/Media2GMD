@@ -4,6 +4,8 @@ import gzip
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from xml.etree import ElementTree as ET
 
+from src.i18n import translate
+
 
 def fmt(value):
     return f"{value:.4f}".rstrip("0").rstrip(".") or "0"
@@ -13,10 +15,10 @@ def pack(d):
     return ",".join(str(v) for item in d.items() for v in item)
 
 
-def pairs(s):
+def pairs(s, *, tr=translate):
     v = s.split(",")
     if len(v) % 2:
-        raise ValueError("Непарные поля в строке GD.")
+        raise ValueError(tr("Непарные поля в строке GD."))
     return dict(zip(v[::2], v[1::2]))
 
 
@@ -51,7 +53,7 @@ def controls(cfg, n, delays):
     return out
 
 
-def serialize(cfg, title, bg, palette, rects, shape, delays):
+def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=translate):
     channels = {
         1000: bg,
         1001: (0, 0, 0),  # G
@@ -90,7 +92,11 @@ def serialize(cfg, title, bg, palette, rects, shape, delays):
             )
     if len(objs) > cfg.objects:
         raise RuntimeError(
-            f"Лимит объектов превышен — {len(objs)} / {cfg.objects}."
+            tr(
+                "Лимит объектов превышен — {count} / {limit}.",
+                count=len(objs),
+                limit=cfg.objects,
+            )
         )
     raw = (header + ";" + ";".join(objs) + ";").encode()
     pl = ET.Element("plist", version="1.0", gjver="2.0")
@@ -130,12 +136,17 @@ def serialize(cfg, title, bg, palette, rects, shape, delays):
     )
 
 
-def verify(data):
+def verify(data, *, tr=translate):
     """Check the XML, compressed data, mode and declared object count."""
     root = ET.fromstring(data).find("dict")
     tags = {k.text: v.text for k, v in zip(root[::2], root[1::2])}
     raw = gzip.decompress(urlsafe_b64decode(tags["k4"])).decode().strip(";")
     header, *body = raw.split(";")
-    if len(body) != int(tags["k48"]) or pairs(header).get("kA22") != "1":
-        raise ValueError("Ошибка проверки количества объектов или режима GD.")
+    if (
+        len(body) != int(tags["k48"])
+        or pairs(header, tr=tr).get("kA22") != "1"
+    ):
+        raise ValueError(
+            tr("Ошибка проверки количества объектов или режима GD.")
+        )
     return tags, header, body

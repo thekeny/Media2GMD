@@ -5,6 +5,7 @@ import threading
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from src.converter.core import convert
+from src.i18n import translate
 
 
 class Job(QThread):
@@ -13,11 +14,12 @@ class Job(QThread):
     failed = pyqtSignal(str)
     cancelled = pyqtSignal()
 
-    def __init__(self, source, output, settings):
+    def __init__(self, source, output, settings, *, tr=translate):
         super().__init__()
         self.source = source
         self.output = output
         self.settings = settings
+        self.tr = tr
         self._stop = threading.Event()
 
     def cancel(self):
@@ -35,6 +37,7 @@ class Job(QThread):
                 self.settings,
                 progress=self.progress.emit,
                 cancel=self._check_cancelled,
+                tr=self.tr,
             )
         except InterruptedError:
             self.cancelled.emit()

@@ -28,6 +28,27 @@ QPushButton {
     font-weight: 600;
 }
 
+QComboBox, QComboBox QAbstractItemView {
+    background: #1b2534;
+    border: 1px solid #3a4960;
+    border-radius: 6px;
+    selection-background-color: #356866;
+}
+
+QComboBox {
+    min-height: 18px;
+    padding: 2px 6px;
+}
+
+QComboBox:focus {
+    border-color: #79e1cd;
+}
+
+QComboBox:disabled {
+    color: #8899b1;
+    border-color: #2e3b4e;
+}
+
 QPushButton:hover {
     background: #31425a;
 }

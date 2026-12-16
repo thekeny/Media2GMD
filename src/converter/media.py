@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
+from src.i18n import translate
+
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".apng")
 VIDEO_EXTENSIONS = (
     ".mp4",
@@ -32,12 +34,12 @@ class Frame:
     seconds: float
 
 
-def _video(path, start, stop):
+def _video(path, start, stop, tr):
     import av
 
     with av.open(str(path)) as src:
         if not src.streams.video:
-            raise ValueError("В файле нет видеодорожки.")
+            raise ValueError(tr("В файле нет видеодорожки."))
         stream = src.streams.video[0]
         stream.thread_type = "AUTO"
         step = 1 / float(stream.average_rate or 25)
@@ -120,7 +122,7 @@ def _scale(frame, bounds, matte):
     return np.array(img, dtype=np.uint8)
 
 
-def parts(path, cfg, matte, cancel, progress):
+def parts(path, cfg, matte, cancel, progress, *, tr=translate):
     """Compact time buckets as frames arrive to bound memory use."""
     stop = cfg.start + cfg.duration if cfg.duration else math.inf
     is_image = Path(path).suffix.lower() in IMAGE_EXTENSIONS
@@ -128,7 +130,9 @@ def parts(path, cfg, matte, cancel, progress):
         max(1, round(v * min(cfg.resolution / max(cfg.width, cfg.height), 90)))
         for v in (cfg.width, cfg.height)
     )
-    source = _images(path, stop) if is_image else _video(path, cfg.start, stop)
+    source = (
+        _images(path, stop) if is_image else _video(path, cfg.start, stop, tr)
+    )
     fps = cfg.fps if cfg.fps is not None else (0 if is_image else 10)
     step = 1 / fps if fps else 0.0
     span = cfg.split or math.inf
@@ -147,7 +151,12 @@ def parts(path, cfg, matte, cancel, progress):
             cancel()
             decoded += 1
             if decoded % 50 == 0:
-                progress(f"Чтение · {max(0, t1 - cfg.start):.1f} с")
+                progress(
+                    tr(
+                        "Чтение · {seconds:.1f} с",
+                        seconds=max(0, t1 - cfg.start),
+                    )
+                )
             a, b = max(cfg.start, t0), min(stop, t1)
             if b - a < 1e-8:
                 continue
