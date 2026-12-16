@@ -1,5 +1,3 @@
-"""Run the conversion pipeline and collect per-level results."""
-
 import re
 import time
 from dataclasses import asdict
@@ -43,7 +41,6 @@ def convert(
         target = dst.with_name(dst.stem + tail + ".gmd")
         n = len(batch)
         raw_duration = sum(f.seconds for f in batch)
-        # Spread rounding errors across frames at GD's 0.1 ms resolution.
         delays = []
         total, done = 0.0, 0
         for f in batch:

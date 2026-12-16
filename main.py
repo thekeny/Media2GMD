@@ -1,5 +1,3 @@
-"""Run Media2GMD with a file for the CLI or without one for the GUI."""
-
 import sys
 
 from src import APP_NAME

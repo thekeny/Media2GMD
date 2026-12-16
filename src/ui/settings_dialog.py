@@ -1,5 +1,3 @@
-"""Controls for the converter's advanced settings."""
-
 from functools import partial
 
 from PyQt6.QtWidgets import (

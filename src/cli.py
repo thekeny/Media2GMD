@@ -1,5 +1,3 @@
-"""Command-line argument parsing and conversion."""
-
 import argparse
 from pathlib import Path
 

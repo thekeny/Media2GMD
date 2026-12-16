@@ -1,5 +1,3 @@
-"""Main PyQt6 window and desktop entry point."""
-
 import sys
 from functools import partial
 from pathlib import Path

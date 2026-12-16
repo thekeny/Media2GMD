@@ -1,5 +1,3 @@
-"""Clickable drop target and media preview for the main window."""
-
 from contextlib import closing
 from pathlib import Path
 

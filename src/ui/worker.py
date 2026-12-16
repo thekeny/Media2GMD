@@ -1,5 +1,3 @@
-"""Keep conversion off the Qt main thread."""
-
 import threading
 
 from PyQt6.QtCore import QThread, pyqtSignal

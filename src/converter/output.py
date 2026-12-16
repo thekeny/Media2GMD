@@ -1,5 +1,3 @@
-"""Render the GIF preview and write conversion outputs."""
-
 import json
 import os
 import tempfile

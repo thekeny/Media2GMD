@@ -1,5 +1,3 @@
-"""Configuration shared by the desktop and command-line interfaces."""
-
 import math
 import re
 from dataclasses import dataclass

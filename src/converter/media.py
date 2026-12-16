@@ -1,5 +1,3 @@
-"""Decode frames while preserving animation delays and VFR timestamps."""
-
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -123,7 +121,6 @@ def _scale(frame, bounds, matte):
 
 
 def parts(path, cfg, matte, cancel, progress, *, tr=translate):
-    """Compact time buckets as frames arrive to bound memory use."""
     stop = cfg.start + cfg.duration if cfg.duration else math.inf
     is_image = Path(path).suffix.lower() in IMAGE_EXTENSIONS
     bounds = tuple(
@@ -136,7 +133,6 @@ def parts(path, cfg, matte, cancel, progress, *, tr=translate):
     fps = cfg.fps if cfg.fps is not None else (0 if is_image else 10)
     step = 1 / fps if fps else 0.0
     span = cfg.split or math.inf
-    # One Options trigger and up to four Toggle/Spawn triggers per frame.
     cap = min(
         cfg.max_frames,
         max(1, (cfg.objects - 1) // (min(cfg.min_detail, cfg.per_frame) + 4)),
@@ -162,7 +158,6 @@ def parts(path, cfg, matte, cancel, progress, *, tr=translate):
                 continue
             while b - a > 1e-8:
                 end = min(b, part_start + span)
-                # Sample at most once per input frame to avoid duplicates.
                 take = not step or next_sample < end - 1e-8 or not batch
                 if take:
                     at = max(a, next_sample) if step else a
@@ -208,7 +203,6 @@ def pair_down(batch):
 
 
 def compact(batch, cap):
-    # Coalesce consecutive identical poses before applying the frame limit.
     merged = []
     for f in batch:
         if merged and np.array_equal(f.rgb, merged[-1].rgb):

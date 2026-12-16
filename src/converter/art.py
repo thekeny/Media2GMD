@@ -1,5 +1,3 @@
-"""Approximate each image with axis-aligned rectangles."""
-
 import heapq
 
 import numpy as np
@@ -7,7 +5,6 @@ from PIL import Image
 
 
 def partition(img, limit, tolerance, bg):
-    """Split high-error regions first to reduce the combined squared error."""
     h, w, _ = img.shape
     a = img.astype(np.float64)
     data = np.concatenate((a, (a * a).sum(2, keepdims=True)), 2)
@@ -38,7 +35,6 @@ def partition(img, limit, tolerance, bg):
         pivot = np.zeros(len(x), int)
         horizontal = np.zeros(len(x), bool)
         for axis, size in enumerate((u - x, v - y)):
-            # Score a batch of possible cuts with integral-image sums.
             k = np.arange(1, size.max())
             if not len(k):
                 continue
@@ -109,12 +105,10 @@ def merge(rect, axis):
 
 
 def quantize(groups, colors, bg):
-    """Share a palette so an RGB value keeps its GD channel across frames."""
     n = sum(map(len, groups))
     if not n:
         return [], [[] for _ in groups]
     rgb = np.array([r[4:] for g in groups for r in g], dtype=np.uint8)
-    # Pad the final row. Pillow's P image has one byte per palette index.
     width = min(n, 1024)
     padded = np.pad(rgb, ((0, (-n) % width), (0, 0)), mode="edge")
     im = Image.fromarray(padded.reshape(-1, width, 3))
