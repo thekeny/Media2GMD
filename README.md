@@ -13,7 +13,7 @@ Media2GMD converts images, animations, and videos into local Geometry Dash 2.2 l
 - **Animations** — GIF, APNG, and animated WebP.
 - **Videos** — MP4, M4V, MOV, AVI, WebM, MKV, TS, MPEG, MPG, FLV, WMV, M2TS, and OGV. Video decoding depends on codec support in PyAV.
 
-Levels contain colored rectangles and an Options trigger that hides the players. The ground (G and G2) is black, its line (Line) is white, and the level uses the built-in Stereo Madness track. Animated levels use Toggle and Spawn triggers.
+Levels contain colored rectangles, and the player stays visible during playback. The ground (G and G2) is black, its line (Line) is white, and the level uses the built-in Stereo Madness track. Animated levels use Toggle and Spawn triggers.
 
 ## Quick start on Windows
 

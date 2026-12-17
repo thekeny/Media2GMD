@@ -155,7 +155,6 @@ class Window(QWidget):
             "Select a media file",
             str(self.source.parent) if self.source is not None else "",
             filters,
-            options=QFileDialog.Option.DontUseNativeDialog,
         )
         if path:
             self.select(path)
@@ -182,7 +181,7 @@ class Window(QWidget):
         return self.source.with_name(self.source.stem + "_GD.gmd")
 
     def save_as(self):
-        options = QFileDialog.Option.DontUseNativeDialog
+        options = QFileDialog.Option(0)
         if not self.overwrite.isChecked():
             options |= QFileDialog.Option.DontConfirmOverwrite
         path, _ = QFileDialog.getSaveFileName(

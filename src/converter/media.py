@@ -133,7 +133,7 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
     span = cfg.split or math.inf
     cap = min(
         cfg.max_frames,
-        max(1, (cfg.objects - 1) // (min(cfg.min_detail, cfg.per_frame) + 4)),
+        max(1, cfg.objects // (min(cfg.min_detail, cfg.per_frame) + 4)),
     )
     batch = []
     part_start = cfg.start

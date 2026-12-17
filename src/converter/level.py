@@ -24,7 +24,6 @@ def controls(cfg, n, delays):
     def emit(kind, x, y, props):
         out.append(pack({1: kind, 2: x, 3: y, **props}))
 
-    emit(2899, -75, 345, {36: 1, 162: 1, 163: 1})
     if n == 1:
         return out
     for i in range(1, n):
