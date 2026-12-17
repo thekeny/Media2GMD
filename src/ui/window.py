@@ -31,7 +31,7 @@ from .settings_dialog import SettingsDialog, number_input
 from .worker import Job
 
 STYLE = Path(__file__).with_name("style.qss").read_text(encoding="utf-8")
-ICON_PATH = Path(__file__).resolve().parents[2] / "icon.svg"
+ICON_PATH = Path(__file__).resolve().parents[2] / "images" / "icon.svg"
 
 
 def _file_filter(label, extensions):

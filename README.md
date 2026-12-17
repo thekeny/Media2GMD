@@ -1,7 +1,7 @@
 
 <div align="center">
 
-<img src="./icon.svg" alt="Media2GMD icon" width="200">
+<img src="./images/icon.svg" alt="Media2GMD icon" width="200">
 
 # Media2GMD
 
@@ -18,8 +18,8 @@ Levels contain colored rectangles, and the player stays visible during playback.
 ## Preview
 
 <p align="center">
-  <img src="./docs/media2gmd-preview.png" alt="Media2GMD window with a video selected" width="384">
-  <img src="./docs/geometry-dash-preview.gif" alt="Converted animation playing in Geometry Dash" width="346">
+  <img src="./images/media2gmd-preview.png" alt="Media2GMD window with a video selected" width="384">
+  <img src="./images/geometry-dash-preview.gif" alt="Converted animation playing in Geometry Dash" width="346">
 </p>
 
 ## Quick start on Windows
