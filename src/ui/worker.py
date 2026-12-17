@@ -16,6 +16,7 @@ class Job(QThread):
         self.source = source
         self.output = output
         self.settings = settings
+
         self._stop = threading.Event()
 
     def cancel(self):

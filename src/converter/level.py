@@ -26,14 +26,17 @@ def controls(cfg, n, delays):
 
     if n == 1:
         return out
+
     for i in range(1, n):
         emit(1049, -45, 345 + 30 * i, {36: 1, 51: 11 + i})
     emit(1268, -15, 345, {36: 1, 51: 1001, 63: fmt(delays[0])})
+
     for i in range(n if cfg.loop else n - 1):
         next_i = (i + 1) % n
         row, col = i % 50, i // 50
         y, x = 405 + 30 * row, 45 + col * 135
         opts = {57: 1001 + i, 62: 1, 87: 1, 36: 1}
+
         emit(1049, x, y, {**opts, 51: 11 + i})
         emit(1049, x + 40, y, {**opts, 51: 11 + next_i, 56: 1})
         if cfg.loop or next_i < n - 1:
@@ -43,6 +46,7 @@ def controls(cfg, n, delays):
                 y,
                 {**opts, 51: 1001 + next_i, 63: fmt(delays[next_i])},
             )
+
     return out
 
 
@@ -62,6 +66,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
         f"1_{r}_2_{g}_3_{b}_11_255_12_255_13_255_4_-1_6_{ch}_7_1_15_1_18_0_8_1|"
         for ch, (r, g, b) in channels.items()
     )
+
     header = (
         "kS38,"
         + colors
@@ -70,10 +75,12 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
         "kA40,0,kA41,0,kA42,0,kA28,0,kA29,0,kA31,0,kA32,0,kA36,0,kA43,0,kA33,0,"
         "kA34,0,kA35,0,kA37,0,kA38,0,kA39,0,kA19,0,kA26,0,kA20,0,kA21,0,kA11,0"
     )
+
     objs = controls(cfg, len(rects), delays)
     h, w = shape[:2]
     s = min((cfg.width - 0.0012) / w, (cfg.height - 0.0012) / h)
     cx, cy = 210, 30 * cfg.bottom + 15 * s * h
+
     for i, rs in enumerate(rects):
         for x, y, r, b, cc in rs:
             xx = fmt(cx + (2 * x + r - w) * 15 * s)
@@ -83,6 +90,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
                 f"24,-3,25,1,57,{11 + i}.900,64,1,67,1,96,1,"
                 f"128,{fmt(s * r + 0.001)},129,{fmt(s * b + 0.001)}"
             )
+
     if len(objs) > cfg.objects:
         raise RuntimeError(
             tr(
@@ -91,6 +99,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
                 limit=cfg.objects,
             )
         )
+
     raw = (header + ";" + ";".join(objs) + ";").encode()
     pl = ET.Element("plist", version="1.0", gjver="2.0")
     d = ET.SubElement(pl, "dict")
@@ -116,6 +125,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
         ("I3", 0.64),
         ("I7", -1),
     ]
+
     for k, v in values:
         ET.SubElement(d, "k").text = "k" + str(k)
         if v is True:
@@ -124,6 +134,7 @@ def serialize(cfg, title, bg, palette, rects, shape, delays, *, tr=str.format):
             ET.SubElement(
                 d, {str: "s", int: "i", float: "r"}[type(v)]
             ).text = str(v)
+
     return b'<?xml version="1.0"?>' + ET.tostring(pl, encoding="utf-8"), len(
         objs
     )
@@ -134,6 +145,7 @@ def verify(data, *, tr=str.format):
     tags = {k.text: v.text for k, v in zip(root[::2], root[1::2])}
     raw = gzip.decompress(urlsafe_b64decode(tags["k4"])).decode().strip(";")
     header, *body = raw.split(";")
+
     if (
         len(body) != int(tags["k48"])
         or pairs(header, tr=tr).get("kA22") != "1"
@@ -141,4 +153,5 @@ def verify(data, *, tr=str.format):
         raise ValueError(
             tr("Could not verify the object count or GD mode.")
         )
+
     return tags, header, body

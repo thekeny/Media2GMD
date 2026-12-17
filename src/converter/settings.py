@@ -28,18 +28,22 @@ class Settings:
     resolution: int = 96
     colors: int = 128
     tolerance: float = 3
+
     width: float = 4
     height: float = 4
     bottom: float = 1.1
+
     fps: float | None = None
     start: float = 0
     duration: float = 0
     split: float = 0
     max_frames: int = 240
+
     background: str = "#000000"
     loop: bool = True
     preview: bool = False
     title: str = ""
+
     overwrite: bool = False
     save_report: bool = False
 
@@ -57,12 +61,15 @@ class Settings:
                         maximum=maximum,
                     )
                 )
+
         if self.split and self.split < 0.1:
             raise ValueError(tr("Each part must be at least 0.1 s long."))
+
         if not re.fullmatch(r"#?[0-9a-fA-F]{6}", self.background):
             raise ValueError(
                 tr("Enter the background color in #000000 format.")
             )
+
         if self.bottom + self.height > 9:
             raise ValueError(
                 tr(
@@ -70,4 +77,5 @@ class Settings:
                     "to at most 9 blocks."
                 )
             )
+
         return tuple(bytes.fromhex(self.background.lstrip("#")))

@@ -21,6 +21,7 @@ class MediaPicker(QPushButton):
         self.setAccessibleName("Select a media file")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("dragging", False)
+
         self._movie = None
         self._name = ""
 
@@ -54,6 +55,7 @@ class MediaPicker(QPushButton):
         urls = event.mimeData().urls()
         if not self.isEnabled() or len(urls) != 1 or not urls[0].isLocalFile():
             return None
+
         path = Path(urls[0].toLocalFile())
         if path.suffix.lower() in SUPPORTED_EXTENSIONS and path.is_file():
             return path
@@ -115,6 +117,7 @@ class MediaPicker(QPushButton):
     def _clear_preview(self):
         self.image.clear()
         self.image.hide()
+
         if self._movie is not None:
             self._movie.stop()
             self._movie.deleteLater()
@@ -123,6 +126,7 @@ class MediaPicker(QPushButton):
     def show_source(self, path):
         self._clear_preview()
         self._show_name(path.name)
+
         try:
             with closing(
                 parts(
@@ -143,6 +147,7 @@ class MediaPicker(QPushButton):
             OverflowError,
         ):
             return
+
         height, width, _ = rgb.shape
         image = QImage(
             rgb.tobytes(),
@@ -161,17 +166,20 @@ class MediaPicker(QPushButton):
             data.setData(path.with_suffix(".gif").read_bytes())
         except OSError:
             return
+
         data.open(QIODevice.OpenModeFlag.ReadOnly)
         movie = QMovie(data, b"gif", self)
         data.setParent(movie)
         if not movie.jumpToFrame(0):
             movie.deleteLater()
             return
+
         self._clear_preview()
         self._show_name(path.name)
         movie.setScaledSize(
             movie.currentPixmap().size().scaled(PREVIEW_SIZE, KEEP_ASPECT)
         )
+
         self._movie = movie
         self.image.setMovie(movie)
         self.image.show()

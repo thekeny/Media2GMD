@@ -36,10 +36,12 @@ def _video(path, start, stop, tr):
     with av.open(str(path)) as src:
         if not src.streams.video:
             raise ValueError(tr("The file has no video track."))
+
         stream = src.streams.video[0]
         stream.thread_type = "AUTO"
         step = 1 / float(stream.average_rate or 25)
         zero = float((stream.start_time or 0) * stream.time_base)
+
         if start > 1 and stream.start_time is not None:
             try:
                 src.seek(
@@ -49,6 +51,7 @@ def _video(path, start, stop, tr):
                 )
             except (av.error.FFmpegError, ValueError):
                 src.seek(0)
+
         prev = None
         t = 0.0
         for f in src.decode(stream):
@@ -57,18 +60,21 @@ def _video(path, start, stop, tr):
                 if f.time is not None
                 else (t + step if prev else 0)
             )
+
             if (
                 prev is None
                 and stream.start_time is None
                 and f.time is not None
             ):
                 zero, ts = float(f.time), 0.0
+
             if prev is not None and ts > t and ts > start:
                 yield t, ts, prev
             if ts >= stop:
                 return
             if prev is None or ts >= t:
                 prev, t = f, ts
+
         if prev is not None:
             last = (
                 float(prev.duration * prev.time_base)
@@ -108,9 +114,11 @@ def _scale(frame, bounds, matte):
         )
         if rot:
             img = img.rotate(rot, expand=True)
+
     factor = min(bounds[0] / img.width, bounds[1] / img.height)
     target = tuple(max(1, round(v * factor)) for v in img.size)
     img = img.resize(target, Image.Resampling.LANCZOS)
+
     if img.mode == "RGBA":
         base = Image.new("RGB", img.size, matte)
         base.paste(img, mask=img.getchannel("A"))
@@ -128,6 +136,7 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
     source = (
         _images(path, stop) if is_image else _video(path, cfg.start, stop, tr)
     )
+
     fps = cfg.fps if cfg.fps is not None else (0 if is_image else 10)
     step = 1 / fps if fps else 0.0
     span = cfg.split or math.inf
@@ -135,11 +144,13 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
         cfg.max_frames,
         max(1, cfg.objects // (min(cfg.min_detail, cfg.per_frame) + 4)),
     )
+
     batch = []
     part_start = cfg.start
     next_sample = part_start
     stride, count = 1, 0
     decoded = 0
+
     try:
         for t0, t1, frame in source:
             cancel()
@@ -151,9 +162,11 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
                         seconds=max(0, t1 - cfg.start),
                     )
                 )
+
             a, b = max(cfg.start, t0), min(stop, t1)
             if b - a < 1e-8:
                 continue
+
             while b - a > 1e-8:
                 end = min(b, part_start + span)
                 take = not step or next_sample < end - 1e-8 or not batch
@@ -166,6 +179,7 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
                             )
                             * step
                         )
+
                     if count % stride == 0:
                         rgb = _scale(frame, bounds, matte)
                         if batch:
@@ -173,12 +187,14 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
                         batch.append(Frame(rgb, max(0, end - at)))
                     else:
                         batch[-1].seconds += end - a
+
                     count += 1
                     if len(batch) > cap * 2:
                         batch = pair_down(batch)
                         stride *= 2
                 else:
                     batch[-1].seconds += end - a
+
                 a = end
                 if end >= part_start + span - 1e-8:
                     yield compact(batch, cap), count
@@ -186,8 +202,10 @@ def parts(path, cfg, matte, cancel, progress, *, tr=str.format):
                     part_start = end
                     next_sample = end
                     stride, count = 1, 0
+
             if b >= stop - 1e-8:
                 break
+
         if batch:
             yield compact(batch, cap), count
     finally:
@@ -207,8 +225,10 @@ def compact(batch, cap):
             merged[-1].seconds += f.seconds
         else:
             merged.append(f)
+
     if len(merged) <= cap:
         return merged
+
     out = []
     for i in range(cap):
         lo, hi = i * len(merged) // cap, (i + 1) * len(merged) // cap

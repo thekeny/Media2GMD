@@ -19,6 +19,7 @@ def convert(
     src = Path(source).expanduser().resolve()
     dst = Path(output).expanduser().with_suffix(".gmd")
     dst = dst.parent.resolve() / dst.name
+
     bg = cfg.validate(tr=tr)
     if not src.is_file():
         raise FileNotFoundError(
@@ -28,16 +29,19 @@ def convert(
         raise ValueError(
             tr("Select an image, animation (GIF, WebP, APNG), or video.")
         )
+
     reports = []
     t0 = time.perf_counter()
     offset = cfg.start
     progress(tr("Reading file…"))
+
     for index, (batch, sampled) in enumerate(
         parts(src, cfg, bg, cancel, progress, tr=tr), 1
     ):
         cancel()
         tail = f"_{index:03d}" if cfg.split else ""
         target = dst.with_name(dst.stem + tail + ".gmd")
+
         n = len(batch)
         raw_duration = sum(f.seconds for f in batch)
         delays = []
@@ -47,12 +51,14 @@ def convert(
             dt = max(1, round(total * 10000) - done)
             delays.append(dt / 10000)
             done += dt
+
         reserve = len(controls(cfg, n, delays))
         available = cfg.objects - reserve
         if available < n:
             raise ValueError(
                 tr("Increase the object limit or reduce the number of frames.")
             )
+
         groups = []
         for i, f in enumerate(batch):
             cancel()
@@ -62,10 +68,12 @@ def convert(
                     part=index, frame=i + 1, total=n,
                 )
             )
+
             limit = min(cfg.per_frame, available // (n - i))
             g = partition(f.rgb, limit, cfg.tolerance, bg)
             groups.append(g)
             available -= len(g)
+
         palette, rects = quantize(groups, cfg.colors, bg)
         shape = batch[0].rgb.shape
         if any(f.rgb.shape != shape for f in batch):
@@ -75,6 +83,7 @@ def convert(
                     "Split it at the size change."
                 )
             )
+
         title = (
             re.sub("[^a-zA-Z0-9 _-]", "", cfg.title or dst.stem).strip()
             or APP_NAME
@@ -85,6 +94,7 @@ def convert(
         )
         verify(blob, tr=tr)
         cancel()
+
         report = {
             "source": src.name,
             "start_s": round(offset, 5),
@@ -100,6 +110,7 @@ def convert(
             "bytes": len(blob),
             "settings": asdict(cfg),
         }
+
         progress(tr("Saving output…"))
 
         preview = partial(
@@ -121,11 +132,13 @@ def convert(
             source=src,
             tr=tr,
         )
+
         report["file"] = str(saved_path)
         report["elapsed"] = round(time.perf_counter() - t0, 3)
         reports.append(report)
         offset += raw_duration
         t0 = time.perf_counter()
+
     if not reports:
         raise ValueError(
             tr("No frames in the selected range. Check the start time.")

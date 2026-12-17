@@ -1,19 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="45 67 576 576" role="img" aria-labelledby="title">
   <title id="title">Media2GMD icon</title>
+
   <defs>
     <linearGradient id="tile" x2="0.35" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#181c2a"/>
       <stop offset="0.58" stop-color="#10121f"/>
       <stop offset="1" stop-color="#131522"/>
     </linearGradient>
+
     <linearGradient id="sky" x2="0.25" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#008cf6"/>
       <stop offset="1" stop-color="#006cde"/>
     </linearGradient>
+
     <linearGradient id="mountains" x1="0" y1="85.5" x2="0" y2="189" gradientUnits="userSpaceOnUse">
       <stop stop-color="#73ccff"/>
       <stop offset="1" stop-color="#39aef7"/>
     </linearGradient>
+
     <linearGradient id="face" x2="0.45" y2="1" gradientUnits="objectBoundingBox">
       <stop stop-color="#ffce03"/>
       <stop offset="1" stop-color="#ffc000"/>

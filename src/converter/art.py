@@ -9,6 +9,7 @@ def partition(img, limit, tolerance, bg):
     a = img.astype(np.float64)
     data = np.concatenate((a, (a * a).sum(2, keepdims=True)), 2)
     sat = np.pad(data.cumsum(0).cumsum(1), ((1, 0), (1, 0), (0, 0)))
+
     todo = []
     fixed = []
 
@@ -19,6 +20,7 @@ def partition(img, limit, tolerance, bg):
         means = totals[:, :3] / n[:, None]
         error = (totals[:, 3] - (means * totals[:, :3]).sum(1)) / 3
         colors = np.rint(means).astype(int)
+
         for (x, y, u, v), rgb, err, area in zip(
             boxes.tolist(), colors.tolist(), error.tolist(), n.tolist()
         ):
@@ -34,10 +36,12 @@ def partition(img, limit, tolerance, bg):
         best = np.full(len(x), -1.0)
         pivot = np.zeros(len(x), int)
         horizontal = np.zeros(len(x), bool)
+
         for axis, size in enumerate((u - x, v - y)):
             k = np.arange(1, size.max())
             if not len(k):
                 continue
+
             valid = k[None, :] < size[:, None]
             steps = np.minimum(k[None, :], size[:, None] - 1)
             p = (x if not axis else y)[:, None] + steps
@@ -53,18 +57,21 @@ def partition(img, limit, tolerance, bg):
                     - sat[y[:, None], p]
                     + (sat[y, x] - sat[v, x])[:, None]
                 )
+
             frac = steps / size[:, None]
             diff = left[:, :, :3] - frac[:, :, None] * whole[:, None]
             gain = np.sum(diff * diff, axis=2) / np.maximum(
                 frac * (1 - frac), 1e-10
             )
             gain[~valid] = -2.0
+
             idx = gain.argmax(1)
             score = gain[np.arange(len(x)), idx]
             take = score > best
             best[take] = score[take]
             pivot[take] = p[np.arange(len(x)), idx][take]
             horizontal[take] = bool(axis)
+
         first, second = boxes.copy(), boxes.copy()
         first[horizontal, 3] = second[horizontal, 1] = pivot[horizontal]
         first[~horizontal, 2] = second[~horizontal, 0] = pivot[~horizontal]
@@ -78,6 +85,7 @@ def partition(img, limit, tolerance, bg):
             max(1, min(128, len(todo) // 3)),
         )
         add(cut(np.array([heapq.heappop(todo)[1:5] for _ in range(n)])))
+
     fixed.extend(
         (x, y, u - x, v - y, r, g, b)
         for _, x, y, u, v, r, g, b in todo
@@ -89,15 +97,18 @@ def partition(img, limit, tolerance, bg):
 def merge(rect, axis):
     if not len(rect):
         return rect
+
     other = 1 - axis
     a = rect[
         np.lexsort(
             (rect[:, axis], rect[:, other], rect[:, other + 2], rect[:, 4])
         )
     ]
+
     boundary = a[1:, axis] != a[:-1, axis] + a[:-1, axis + 2]
     for k in (other, other + 2, 4):
         boundary |= a[1:, k] != a[:-1, k]
+
     starts = np.r_[0, np.flatnonzero(boundary) + 1]
     result = a[starts]
     result[:, axis + 2] = np.add.reduceat(a[:, axis + 2], starts)
@@ -108,6 +119,7 @@ def quantize(groups, colors, bg):
     n = sum(map(len, groups))
     if not n:
         return [], [[] for _ in groups]
+
     rgb = np.array([r[4:] for g in groups for r in g], dtype=np.uint8)
     width = min(n, 1024)
     padded = np.pad(rgb, ((0, (-n) % width), (0, 0)), mode="edge")
@@ -117,21 +129,26 @@ def quantize(groups, colors, bg):
         method=Image.Quantize.MEDIANCUT,
         dither=Image.Dither.NONE,
     )
+
     pal = np.asarray(reduced.getpalette(), int).reshape(-1, 3)
     idx = np.asarray(reduced).ravel()[:n]
     palette, inverse = np.unique(pal[idx], axis=0, return_inverse=True)
     ids = inverse.reshape(-1)
+
     out = []
     j = 0
     for g in groups:
         if not g:
             out.append([])
             continue
+
         a = np.array(g, int)[:, :5].copy()
         a[:, 4] = ids[j : j + len(g)]
         j += len(g)
         a = a[(palette[a[:, 4]] != bg).any(1)]
+
         for _ in range(2):
             a = merge(merge(a, 0), 1)
         out.append(a.tolist())
+
     return palette.tolist(), out

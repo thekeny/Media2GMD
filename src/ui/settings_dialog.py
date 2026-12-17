@@ -18,11 +18,13 @@ from src.converter.settings import SETTING_RANGES
 
 def number_input(key, default, *, decimals=0):
     minimum, maximum = SETTING_RANGES[key]
+
     if decimals:
         field = QDoubleSpinBox()
         field.setDecimals(decimals)
     else:
         field = QSpinBox()
+
     field.setRange(minimum if default is not None else -1, maximum)
     field.setValue(default if default is not None else -1)
     return field
@@ -34,12 +36,14 @@ class SettingsDialog(QDialog):
         self.setModal(True)
         self.resize(490, 395)
         self.setWindowTitle("Advanced settings")
+
         self.defaults = defaults
         self.fields = {}
 
         root = QVBoxLayout(self)
         root.setContentsMargins(18, 18, 18, 18)
         root.setSpacing(14)
+
         self.tabs = QTabWidget()
         root.addWidget(self.tabs)
         self._quality_tab()
@@ -79,6 +83,7 @@ class SettingsDialog(QDialog):
             key, getattr(self.defaults, key), decimals=decimals
         )
         self._add_field(form, key, field, label)
+
         if special:
             field.setSpecialValueText(special)
         if hint:
@@ -104,6 +109,7 @@ class SettingsDialog(QDialog):
             "Object reserve per frame",
             hint="A larger reserve means fewer frames with more detail.",
         )
+
         self._number(form, "resolution", "Grid size on the long side")
         self._number(form, "colors", "Palette colors")
         self._number(
@@ -124,6 +130,7 @@ class SettingsDialog(QDialog):
             special="Auto",
             hint="0 uses the source rate. Auto samples video at up to 10 fps.",
         )
+
         self._number(form, "start", "Start (s)", decimals=3)
         self._number(
             form,
@@ -141,6 +148,7 @@ class SettingsDialog(QDialog):
             hint="Each part becomes a separate level.",
         )
         self._number(form, "max_frames", "Frames per level")
+
         self._check(form, "loop", "Loop playback")
 
     def _scene_tab(self):
@@ -148,6 +156,7 @@ class SettingsDialog(QDialog):
         self._number(form, "width", "Width (blocks)", decimals=2)
         self._number(form, "height", "Height (blocks)", decimals=2)
         self._number(form, "bottom", "Bottom margin (blocks)", decimals=2)
+
         self._text(form, "background", "Background color (HEX)")
         self._text(form, "title", "Level name", "Use the file name")
 
@@ -160,6 +169,7 @@ class SettingsDialog(QDialog):
                 values[key] = field.text()
             else:
                 values[key] = field.value()
+
         if values["fps"] < 0:
             values["fps"] = None
         return values

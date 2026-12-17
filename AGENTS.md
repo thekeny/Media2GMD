@@ -20,7 +20,14 @@ processing. Dependencies are listed in `requirements.txt`.
 ## Development guidelines
 
 - Follow PEP 8. Use four spaces for indentation, at most 79 characters
-  per line, and blank lines between distinct blocks of code.
+  per line.
+- Use one blank line between distinct groups of imports and between
+  logical blocks inside functions and scripts. Separate setup,
+  validation, processing, and output where those steps are present.
+  Keep statements that perform the same step together.
+- Use two blank lines between top-level Python function and class
+  definitions and one blank line between methods. Separate adjacent
+  QSS rules and distinct SVG sections with one blank line.
 - Keep the converter independent of Qt. Use the shared values and ranges
   from `Settings` in the GUI, CLI, and frame processing.
 - Use short English labels in the GUI. Keep media selection, the output

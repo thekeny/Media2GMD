@@ -11,6 +11,7 @@ def animation(rects, palette, size, delays, bg, loop, path):
     images = []
     w, h = size
     k = max(1, min(4, 288 // max(w, h)))
+
     for rs in rects:
         im = Image.new("RGB", (w * k, h * k), bg)
         draw = ImageDraw.Draw(im)
@@ -20,6 +21,7 @@ def animation(rects, palette, size, delays, bg, loop, path):
                 fill=tuple(palette[cc]),
             )
         images.append(im.quantize(256, dither=Image.Dither.NONE))
+
     times = []
     acc = 0.0
     done = 0
@@ -28,6 +30,7 @@ def animation(rects, palette, size, delays, bg, loop, path):
         cs = max(1, round(acc) - done)
         times.append(min(655350, cs * 10))
         done += cs
+
     images[0].save(
         path,
         format="GIF",
@@ -43,6 +46,7 @@ def animation(rects, palette, size, delays, bg, loop, path):
 def _publish_new_files(staging, targets):
     publish = os.rename if os.name == "nt" else os.link
     written = []
+
     try:
         for target in targets:
             publish(staging / target.name, target)
@@ -86,14 +90,17 @@ def write_files(
             staging = Path(tmp)
             level = staging / candidate.name
             level.write_bytes(blob)
+
             if report is not None:
                 data = dict(report, file=str(candidate))
                 level.with_suffix(".json").write_text(
                     json.dumps(data, ensure_ascii=False, indent=2),
                     encoding="utf-8",
                 )
+
             if preview is not None:
                 preview(level.with_suffix(".gif"))
+
             if overwrite:
                 for target in targets:
                     os.replace(staging / target.name, target)

@@ -14,8 +14,10 @@ def cli():
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
+
     p.add_argument("source", help="Image, GIF, WebP, APNG, or video")
     p.add_argument("-o", "--output", help="Path to the output .gmd file")
+
     defaults = Settings()
     for name, kind, desc in [
         ("objects", int, "Total object limit, including triggers"),
@@ -47,12 +49,14 @@ def cli():
             default=getattr(defaults, name),
             help=desc,
         )
+
     p.add_argument(
         "--once",
         action="store_false",
         dest="loop",
         help="Hold the final frame",
     )
+
     preview = p.add_mutually_exclusive_group()
     preview.add_argument(
         "--preview",
@@ -66,6 +70,7 @@ def cli():
         help="Skip the GIF preview",
     )
     p.set_defaults(preview=defaults.preview)
+
     p.add_argument(
         "--report",
         action="store_true",
@@ -77,9 +82,11 @@ def cli():
         action="store_true",
         help="Replace existing output files",
     )
+
     args = vars(p.parse_args())
     source = Path(args.pop("source"))
     out = args.pop("output") or source.with_name(source.stem + "_GD.gmd")
+
     for r in convert(source, out, Settings(**args)):
         print(
             f"{r['file']} | {r['duration_s']} s | {r['frames']} frames | "

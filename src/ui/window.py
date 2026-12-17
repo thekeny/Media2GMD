@@ -45,6 +45,7 @@ class Window(QWidget):
         self.setWindowTitle(APP_NAME)
         self.resize(600, 390)
         self.setMinimumWidth(510)
+
         self.source = None
         self.folder = None
         self.job = None
@@ -52,6 +53,7 @@ class Window(QWidget):
 
         defaults = Settings()
         self.advanced = SettingsDialog(defaults, self)
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 22, 22, 22)
         layout.setSpacing(14)
@@ -73,9 +75,11 @@ class Window(QWidget):
         self.output.setAccessibleName(".gmd file")
         self.output.setPlaceholderText("Next to the source file")
         self.output.setEnabled(False)
+
         self.save_button = QPushButton("Browse…")
         self.save_button.setEnabled(False)
         self.save_button.clicked.connect(self.save_as)
+
         output_row = QHBoxLayout()
         output_row.setSpacing(8)
         output_row.addWidget(self.output, 1)
@@ -88,10 +92,12 @@ class Window(QWidget):
         file_row = QHBoxLayout(self.file_options)
         file_row.setContentsMargins(0, 0, 0, 0)
         file_row.setSpacing(14)
+
         self.preview = QCheckBox("GIF")
         self.preview.setToolTip("Save GIF")
         self.save_report = QCheckBox("JSON report")
         self.overwrite = QCheckBox("Overwrite")
+
         for checkbox, checked in (
             (self.preview, defaults.preview),
             (self.save_report, defaults.save_report),
@@ -138,6 +144,7 @@ class Window(QWidget):
         self.create_button.setEnabled(False)
         self.create_button.clicked.connect(self.run)
         actions.addWidget(self.create_button)
+
         layout.addLayout(actions)
 
     def browse(self):
@@ -150,6 +157,7 @@ class Window(QWidget):
                 _file_filter("Videos", VIDEO_EXTENSIONS),
             )
         )
+
         path, _ = QFileDialog.getOpenFileName(
             self,
             "Select a media file",
@@ -164,6 +172,7 @@ class Window(QWidget):
         if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             QMessageBox.warning(self, APP_NAME, "Unsupported file format.")
             return
+
         if not path.is_file():
             QMessageBox.warning(self, APP_NAME, "File not found.")
             return
@@ -184,6 +193,7 @@ class Window(QWidget):
         options = QFileDialog.Option(0)
         if not self.overwrite.isChecked():
             options |= QFileDialog.Option.DontConfirmOverwrite
+
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Save level",
@@ -205,8 +215,10 @@ class Window(QWidget):
         if self.job is not None:
             self.stop()
             return
+
         if self.source is None:
             return
+
         settings = Settings(
             objects=self.objects.value(),
             preview=self.preview.isChecked(),
@@ -214,6 +226,7 @@ class Window(QWidget):
             overwrite=self.overwrite.isChecked(),
             **self.advanced.values(),
         )
+
         try:
             settings.validate()
         except ValueError as exc:
@@ -227,11 +240,13 @@ class Window(QWidget):
         self.job.succeeded.connect(self.conversion_done)
         self.job.cancelled.connect(self.conversion_cancelled)
         self.job.finished.connect(self.conversion_finished)
+
         self.folder_button.hide()
         self.show_status("Reading file…")
         self.progress.show()
         self.create_button.setText("Stop")
         self.set_busy(True)
+
         self.job.start()
 
     def update_progress(self, message):
@@ -258,10 +273,12 @@ class Window(QWidget):
         path = Path(reports[0]["file"])
         self.folder = path.parent
         self.folder_button.show()
+
         if len(reports) == 1:
             self.show_status("Level saved")
         else:
             self.show_status(f".gmd files created: {len(reports)}")
+
         if reports[0]["settings"]["preview"]:
             self.media.show_result(path)
         else:
@@ -278,9 +295,11 @@ class Window(QWidget):
     def conversion_finished(self):
         self.job.deleteLater()
         self.job = None
+
         if self._closing:
             self.close()
             return
+
         self.progress.hide()
         self.set_busy(False)
         self.create_button.setText("Create .gmd")
@@ -300,6 +319,7 @@ def launch():
     app.setWindowIcon(QIcon(str(ICON_PATH)))
     app.setStyle("Fusion")
     app.setStyleSheet(STYLE)
+
     window = Window()
     window.show()
     return app.exec()
