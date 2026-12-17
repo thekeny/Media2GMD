@@ -15,6 +15,13 @@ Media2GMD converts images, animations, and videos into local Geometry Dash 2.2 l
 
 Levels contain colored rectangles, and the player stays visible during playback. The ground (G and G2) is black, its line (Line) is white, and the level uses the built-in Stereo Madness track. Animated levels use Toggle and Spawn triggers.
 
+## Preview
+
+<p align="center">
+  <img src="./docs/media2gmd-preview.png" alt="Media2GMD window with a video selected" width="384">
+  <img src="./docs/geometry-dash-preview.gif" alt="Converted animation playing in Geometry Dash" width="346">
+</p>
+
 ## Quick start on Windows
 
 1. Double-click **Media2GMD.cmd**. Follow the Python setup below if dependencies are missing.
