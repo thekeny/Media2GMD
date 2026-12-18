@@ -7,7 +7,7 @@
 
 </div>
 
-Media2GMD converts images, animations, and videos into local Geometry Dash 2.2 levels for import with GDShare. It processes files on your computer. The source audio track is omitted.
+Media2GMD converts images, animations, and videos into local Geometry Dash 2.2 levels for import with GDShare. It processes files on your computer
 
 - **Images** — PNG, JPG, JPEG, BMP, and WebP.
 - **Animations** — GIF, APNG, and animated WebP.
