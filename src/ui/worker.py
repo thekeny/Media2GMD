@@ -22,7 +22,7 @@ class Job(QThread):
     def cancel(self):
         self._stop.set()
 
-    def _check_cancelled(self):
+    def _checkCancelled(self):
         if self._stop.is_set():
             raise InterruptedError
 
@@ -33,7 +33,7 @@ class Job(QThread):
                 self.output,
                 self.settings,
                 progress=self.progress.emit,
-                cancel=self._check_cancelled,
+                cancel=self._checkCancelled,
             )
         except InterruptedError:
             self.cancelled.emit()

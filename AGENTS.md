@@ -14,8 +14,11 @@ processing. Dependencies are listed in `requirements.txt`.
 - `src/converter/core.py` runs the conversion pipeline. `media.py` reads
   frames and their timings, `art.py` simplifies images, `level.py` builds
   and validates GMD files, and `output.py` saves the results.
-- `src/ui/` contains the window, drop zone, advanced settings, styles,
-  and background conversion worker.
+- `src/ui/app.py` starts the Qt application and loads the stylesheet
+  and icon. The main window and advanced settings load their matching
+  `.ui` forms with `uic.loadUi`. The forms and `style.css` live in
+  `src/ui/resources/`. The drop zone and worker have their own modules
+  in `src/ui/`.
 
 ## Development guidelines
 
@@ -28,6 +31,10 @@ processing. Dependencies are listed in `requirements.txt`.
 - Use two blank lines between top-level Python function and class
   definitions and one blank line between methods. Separate adjacent
   QSS rules and distinct SVG sections with one blank line.
+- In the Qt layer, follow the Sayte project conventions. Use `initUI`
+  for window setup, connect signals directly, name new internal methods
+  in camelCase, and keep imports on individual lines. Use Qt Designer
+  to edit the window layouts and Python to set values from `Settings`.
 - Keep the converter independent of Qt. Use the shared values and ranges
   from `Settings` in the GUI, CLI, and frame processing.
 - Use short English labels in the GUI. Keep media selection, the output

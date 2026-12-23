@@ -10,7 +10,7 @@ __all__ = ["APP_NAME", "Settings", "cli", "convert"]
 
 def main():
     if len(sys.argv) == 1:
-        from src.ui.window import launch
+        from src.ui.app import launch
 
         return launch()
 

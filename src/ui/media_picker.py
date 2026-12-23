@@ -15,15 +15,17 @@ KEEP_ASPECT = Qt.AspectRatioMode.KeepAspectRatio
 class MediaPicker(QPushButton):
     file_dropped = pyqtSignal(str)
 
-    def __init__(self):
-        super().__init__(objectName="mediaPicker")
+    def __init__(self, parent=None):
+        super().__init__(parent, objectName="mediaPicker")
+        self._movie = None
+        self._name = ""
+        self.initUI()
+
+    def initUI(self):
         self.setAcceptDrops(True)
         self.setAccessibleName("Select a media file")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("dragging", False)
-
-        self._movie = None
-        self._name = ""
 
         content = QVBoxLayout(self)
         content.setContentsMargins(20, 14, 20, 14)
@@ -51,7 +53,7 @@ class MediaPicker(QPushButton):
         content.addWidget(self.caption)
         content.addStretch()
 
-    def _dropped_file(self, event):
+    def _droppedFile(self, event):
         urls = event.mimeData().urls()
         if not self.isEnabled() or len(urls) != 1 or not urls[0].isLocalFile():
             return None
@@ -61,7 +63,7 @@ class MediaPicker(QPushButton):
             return path
         return None
 
-    def _set_dragging(self, active):
+    def _setDragging(self, active):
         if self.property("dragging") != active:
             self.setProperty("dragging", active)
             self.style().unpolish(self)
@@ -69,8 +71,8 @@ class MediaPicker(QPushButton):
             self.update()
 
     def dragEnterEvent(self, event):
-        if self._dropped_file(event) is not None:
-            self._set_dragging(True)
+        if self._droppedFile(event) is not None:
+            self._setDragging(True)
             event.acceptProposedAction()
         else:
             event.ignore()
@@ -82,12 +84,12 @@ class MediaPicker(QPushButton):
             event.ignore()
 
     def dragLeaveEvent(self, event):
-        self._set_dragging(False)
+        self._setDragging(False)
         event.accept()
 
     def dropEvent(self, event):
-        self._set_dragging(False)
-        path = self._dropped_file(event)
+        self._setDragging(False)
+        path = self._droppedFile(event)
         if path is not None:
             event.acceptProposedAction()
             self.file_dropped.emit(str(path))
@@ -96,9 +98,9 @@ class MediaPicker(QPushButton):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
-        self._update_caption()
+        self._updateCaption()
 
-    def _update_caption(self):
+    def _updateCaption(self):
         if self._name:
             self.caption.setText(
                 self.caption.fontMetrics().elidedText(
@@ -108,13 +110,13 @@ class MediaPicker(QPushButton):
                 )
             )
 
-    def _show_name(self, name):
+    def _showName(self, name):
         self._name = name
         self.setToolTip(name)
         self.setAccessibleDescription(name)
-        self._update_caption()
+        self._updateCaption()
 
-    def _clear_preview(self):
+    def _clearPreview(self):
         self.image.clear()
         self.image.hide()
 
@@ -124,8 +126,8 @@ class MediaPicker(QPushButton):
             self._movie = None
 
     def show_source(self, path):
-        self._clear_preview()
-        self._show_name(path.name)
+        self._clearPreview()
+        self._showName(path.name)
 
         try:
             with closing(
@@ -174,8 +176,8 @@ class MediaPicker(QPushButton):
             movie.deleteLater()
             return
 
-        self._clear_preview()
-        self._show_name(path.name)
+        self._clearPreview()
+        self._showName(path.name)
         movie.setScaledSize(
             movie.currentPixmap().size().scaled(PREVIEW_SIZE, KEEP_ASPECT)
         )
