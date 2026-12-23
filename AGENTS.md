@@ -9,8 +9,9 @@ processing. Dependencies are listed in `requirements.txt`.
 
 - `main.py` is the entry point for `Media2GMD.cmd`, the GUI, and the CLI.
 - `src/cli.py` defines the command-line arguments.
-- `src/converter/settings.py` defines shared settings, ranges, and
-  validation.
+- `config.py` contains named constants, including resource paths, media
+  extensions, and setting ranges. Keep it independent of Qt.
+- `src/converter/settings.py` defines conversion defaults and validation.
 - `src/converter/core.py` runs the conversion pipeline. `media.py` reads
   frames and their timings, `art.py` simplifies images, `level.py` builds
   and validates GMD files, and `output.py` saves the results.
@@ -36,7 +37,7 @@ processing. Dependencies are listed in `requirements.txt`.
   in camelCase, and keep imports on individual lines. Use Qt Designer
   to edit the window layouts and Python to set values from `Settings`.
 - Keep the converter independent of Qt. Use the shared values and ranges
-  from `Settings` in the GUI, CLI, and frame processing.
+  from `Settings` and `config.py` in the GUI, CLI, and frame processing.
 - Use short English labels in the GUI. Keep media selection, the output
   path, and the object limit in the main window. Put the remaining fields
   in Advanced Settings. Run conversions in a worker thread.

@@ -5,23 +5,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
-IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".apng")
-VIDEO_EXTENSIONS = (
-    ".mp4",
-    ".m4v",
-    ".mov",
-    ".avi",
-    ".webm",
-    ".mkv",
-    ".ts",
-    ".mpeg",
-    ".mpg",
-    ".flv",
-    ".wmv",
-    ".m2ts",
-    ".ogv",
-)
-SUPPORTED_EXTENSIONS = IMAGE_EXTENSIONS + VIDEO_EXTENSIONS
+from config import IMAGE_EXTENSIONS
+from config import SUPPORTED_EXTENSIONS as SUPPORTED_EXTENSIONS
+from config import VIDEO_EXTENSIONS as VIDEO_EXTENSIONS
 
 
 @dataclass

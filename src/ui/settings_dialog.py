@@ -1,9 +1,7 @@
 from PyQt6 import uic
 from PyQt6.QtWidgets import QCheckBox, QDialog, QLineEdit
 
-from src.converter.settings import SETTING_RANGES
-
-from . import UI_RESOURCES
+from config import SETTING_RANGES, SETTINGS_UI_PATH
 
 
 def setNumber(field, key, default):
@@ -18,7 +16,7 @@ class SettingsDialog(QDialog):
         self.initUI(defaults)
 
     def initUI(self, defaults):
-        uic.loadUi(str(UI_RESOURCES / "settings_dialog.ui"), self)
+        uic.loadUi(str(SETTINGS_UI_PATH), self)
         self.fields = (
             self.per_frame,
             self.min_detail,

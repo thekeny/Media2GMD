@@ -2,22 +2,7 @@ import math
 import re
 from dataclasses import dataclass
 
-SETTING_RANGES = {
-    "objects": (60, 500000),
-    "per_frame": (1, 65536),
-    "min_detail": (1, 65536),
-    "resolution": (16, 256),
-    "colors": (2, 256),
-    "tolerance": (0, 255),
-    "width": (0.5, 16),
-    "height": (0.5, 9),
-    "bottom": (0, 8),
-    "fps": (0, 60),
-    "start": (0, 86400),
-    "duration": (0, 86400),
-    "split": (0, 86400),
-    "max_frames": (1, 500),
-}
+from config import SETTING_RANGES
 
 
 @dataclass

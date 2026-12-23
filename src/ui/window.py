@@ -5,12 +5,10 @@ from PyQt6.QtCore import QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QFileDialog, QMessageBox, QWidget
 
-from src import APP_NAME
-from src.converter.media import IMAGE_EXTENSIONS, SUPPORTED_EXTENSIONS
-from src.converter.media import VIDEO_EXTENSIONS
+from config import APP_NAME, IMAGE_EXTENSIONS, MAIN_UI_PATH
+from config import SUPPORTED_EXTENSIONS, VIDEO_EXTENSIONS
 from src.converter.settings import Settings
 
-from . import UI_RESOURCES
 from .settings_dialog import SettingsDialog, setNumber
 from .worker import Job
 
@@ -30,7 +28,7 @@ class Window(QWidget):
         self.initUI()
 
     def initUI(self):
-        uic.loadUi(str(UI_RESOURCES / "window.ui"), self)
+        uic.loadUi(str(MAIN_UI_PATH), self)
         self.setWindowTitle(APP_NAME)
 
         defaults = Settings()

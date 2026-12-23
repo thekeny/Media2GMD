@@ -5,11 +5,9 @@ from PyQt6.QtCore import QBuffer, QIODevice, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QImage, QMovie, QPixmap
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout
 
-from src.converter.media import SUPPORTED_EXTENSIONS, parts
+from config import PREVIEW_HEIGHT, PREVIEW_WIDTH, SUPPORTED_EXTENSIONS
+from src.converter.media import parts
 from src.converter.settings import Settings
-
-PREVIEW_SIZE = QSize(360, 124)
-KEEP_ASPECT = Qt.AspectRatioMode.KeepAspectRatio
 
 
 class MediaPicker(QPushButton):
@@ -33,7 +31,7 @@ class MediaPicker(QPushButton):
         content.addStretch()
 
         self.image = QLabel(objectName="mediaImage")
-        self.image.setFixedHeight(PREVIEW_SIZE.height())
+        self.image.setFixedHeight(PREVIEW_HEIGHT)
         self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents
@@ -158,7 +156,11 @@ class MediaPicker(QPushButton):
             width * 3,
             QImage.Format.Format_RGB888,
         )
-        pixmap = QPixmap.fromImage(image.scaled(PREVIEW_SIZE, KEEP_ASPECT))
+        scaled = image.scaled(
+            QSize(PREVIEW_WIDTH, PREVIEW_HEIGHT),
+            Qt.AspectRatioMode.KeepAspectRatio,
+        )
+        pixmap = QPixmap.fromImage(scaled)
         self.image.setPixmap(pixmap)
         self.image.show()
 
@@ -179,7 +181,10 @@ class MediaPicker(QPushButton):
         self._clearPreview()
         self._showName(path.name)
         movie.setScaledSize(
-            movie.currentPixmap().size().scaled(PREVIEW_SIZE, KEEP_ASPECT)
+            movie.currentPixmap().size().scaled(
+                QSize(PREVIEW_WIDTH, PREVIEW_HEIGHT),
+                Qt.AspectRatioMode.KeepAspectRatio,
+            )
         )
 
         self._movie = movie

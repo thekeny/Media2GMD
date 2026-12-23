@@ -1,3 +1,1 @@
-from pathlib import Path
-
-UI_RESOURCES = Path(__file__).resolve().parent / "resources"
+from config import UI_RESOURCES as UI_RESOURCES
