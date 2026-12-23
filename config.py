@@ -1,6 +1,7 @@
 from pathlib import Path
 
 APP_NAME = "Media2GMD"
+DESKTOP_ID = "io.github.thekeny.Media2GMD"
 
 ROOT_DIR = Path(__file__).resolve().parent
 UI_RESOURCES = ROOT_DIR / "src" / "ui" / "resources"
